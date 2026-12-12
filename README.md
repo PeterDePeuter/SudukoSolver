@@ -1,0 +1,46 @@
+# Sudoku Helper
+
+A dependency-free Sudoku assistant with a Python standard-library HTTP server.
+It calculates candidates and flags conflicts, but never fills in a solution
+automatically.
+
+## Run
+
+Requires Python 3.10 or later; there are no packages to install.
+
+```powershell
+python app.py
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in a desktop browser. To use
+a different port or persistence file:
+
+```powershell
+python app.py --port 8080 --data C:\Users\you\sudoku-data.json
+```
+
+The active puzzle and puzzle history are saved to `.sudoku_data.json` beside
+`app.py` by default. Undo and redo stacks intentionally exist only in the
+running application session.
+
+## Use
+
+- Select a cell, then use the on-screen number pad or press `1`–`9` to enter a
+  main number.
+- Candidate notes are hidden by default. Choose **Helpers** or **Free numbers**
+  in the candidate display control to show that type of note in empty cells
+  while solving. Only one type is shown at a time; candidate digits are bold.
+- In solving mode, choose **Free number** on the number pad or press
+  `Shift` + `1`–`9` to toggle a free number. Free-number entry automatically
+  switches the candidate display to **Free numbers** so the result is visible.
+- Use the arrow keys to move the selected cell; movement stops at board edges.
+- Use `Backspace`/`Delete` or **Remove main number** to remove a solving number.
+- Given numbers are entered in data-entry mode and become read-only in solving
+  mode.
+- Use **Return to data entry** to clear the solve attempt or begin a new puzzle.
+
+Run the focused tests with:
+
+```powershell
+python -m unittest -v
+```

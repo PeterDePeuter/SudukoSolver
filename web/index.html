@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sudoku Helper</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>Sudoku Helper</h1>
+          <p id="mode-label" class="mode-label">Loading puzzle…</p>
+        </div>
+        <div class="top-actions">
+          <button id="history-button" class="button secondary" type="button">Puzzle history</button>
+          <button id="start-solving" class="button primary" type="button" hidden>Start solving</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <section class="board-wrap" aria-label="Sudoku board">
+          <div id="board" class="board" role="grid" aria-label="Sudoku grid"></div>
+        </section>
+
+        <aside class="controls" aria-label="Puzzle controls">
+          <section class="control-section">
+            <h2>Selected cell</h2>
+            <p id="selection-label" class="selection-label">Select a cell on the board</p>
+            <label class="candidate-toggle" for="candidate-display">Candidate display</label>
+            <select id="candidate-display" class="candidate-display">
+              <option value="hidden">Hidden</option>
+              <option value="helpers">Helpers</option>
+              <option value="free">Free numbers</option>
+            </select>
+            <fieldset id="entry-mode" class="entry-mode">
+              <legend>Mouse number-pad action</legend>
+              <label><input type="radio" name="entry-action" value="main" checked> Main number</label>
+              <label><input type="radio" name="entry-action" value="free"> Free number</label>
+            </fieldset>
+            <div id="number-pad" class="number-pad" aria-label="Number pad"></div>
+            <div class="button-row">
+              <button id="remove-main" class="button secondary" type="button">Remove main number</button>
+              <button id="clear-cell-free" class="button secondary" type="button">Clear cell free numbers</button>
+            </div>
+            <button id="clear-all-free" class="button text-button" type="button">Clear all free numbers</button>
+          </section>
+
+          <section class="control-section">
+            <h2>Edit history</h2>
+            <div class="button-row">
+              <button id="undo" class="button secondary" type="button" disabled>Undo</button>
+              <button id="redo" class="button secondary" type="button" disabled>Redo</button>
+            </div>
+            <p class="hint">Keyboard: 1–9 enters a main number, Shift+1–9 toggles a free number, Backspace/Delete removes a main number.</p>
+          </section>
+
+          <section class="control-section">
+            <h2>Start over</h2>
+            <p class="hint">Return to data entry to replay this puzzle or enter a new one.</p>
+            <button id="return-to-entry" class="button danger" type="button" hidden>Return to data entry…</button>
+          </section>
+          <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+        </aside>
+      </div>
+    </main>
+
+    <div id="clear-dialog" class="dialog-backdrop" hidden>
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="clear-title">
+        <h2 id="clear-title">Return to data entry</h2>
+        <p>Choose how to clear the current solve attempt.</p>
+        <div class="dialog-actions stacked">
+          <button id="clear-attempt" class="button primary" type="button">Clear solve attempt</button>
+          <button id="new-puzzle" class="button danger" type="button">Enter new puzzle</button>
+          <button class="button secondary cancel-dialog" type="button">Cancel</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="history-dialog" class="dialog-backdrop" hidden>
+      <section class="dialog history-dialog" role="dialog" aria-modal="true" aria-labelledby="history-title">
+        <div class="dialog-heading">
+          <h2 id="history-title">Puzzle history</h2>
+          <button class="icon-button cancel-dialog" type="button" aria-label="Close history">×</button>
+        </div>
+        <p class="hint">Choose a saved puzzle to load its starting position.</p>
+        <ol id="history-list" class="history-list"></ol>
+        <p id="empty-history" class="hint" hidden>No saved puzzles yet. Start solving a puzzle to add it to history.</p>
+        <button class="button secondary cancel-dialog" type="button">Close</button>
+      </section>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,129 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from app import PuzzleStore, analyze_state, empty_state
+
+
+class PuzzleStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.data_path = Path(self.temp_dir.name) / "puzzle.json"
+        self.store = PuzzleStore(self.data_path)
+
+    def test_helpers_and_conflicts_are_calculated_without_rejecting_board(self):
+        self.store.set_main(0, 5)
+        self.store.set_main(1, 5)
+        self.store.start_solving()
+
+        state = self.store.get_state()
+
+        self.assertTrue(state["cells"][0]["conflict"])
+        self.assertTrue(state["cells"][1]["conflict"])
+        self.assertNotIn(5, state["cells"][2]["helpers"])
+        self.assertEqual(state["cells"][2]["helpers"], list(range(1, 5)) + list(range(6, 10)))
+
+    def test_undo_redo_restores_add_change_and_remove_and_new_edit_discards_redo(self):
+        self.store.start_solving()
+        self.store.set_main(0, 3)
+        self.store.set_main(0, 8)
+        self.store.set_main(0, None)
+
+        self.store.undo()
+        self.assertEqual(self.store.get_state()["cells"][0]["main"], 8)
+        self.store.undo()
+        self.assertEqual(self.store.get_state()["cells"][0]["main"], 3)
+        self.store.redo()
+        self.assertEqual(self.store.get_state()["cells"][0]["main"], 8)
+        self.store.undo()
+        self.store.set_main(1, 4)
+
+        with self.assertRaisesRegex(ValueError, "no main-number edit to redo"):
+            self.store.redo()
+        self.assertEqual(self.store.get_state()["cells"][0]["main"], 3)
+        self.assertEqual(self.store.get_state()["cells"][1]["main"], 4)
+
+    def test_free_numbers_are_not_part_of_undo_and_survive_main_number_changes(self):
+        self.store.start_solving()
+        self.store.toggle_free(0, 7)
+        self.store.set_main(0, 2)
+        self.store.undo()
+        cell = self.store.get_state()["cells"][0]
+
+        self.assertIsNone(cell["main"])
+        self.assertEqual(cell["free"], [7])
+
+    def test_history_and_current_state_persist_but_undo_stack_does_not(self):
+        self.store.set_main(0, 6)
+        self.store.start_solving()
+        self.store.set_main(1, 4)
+
+        restored = PuzzleStore(self.data_path)
+
+        self.assertEqual(restored.get_state()["cells"][1]["main"], 4)
+        self.assertEqual(len(restored.get_history()), 1)
+        self.assertFalse(restored.get_state()["can_undo"])
+        self.assertEqual(restored.get_state()["cells"][0]["helpers"], [])
+
+    def test_history_reload_and_clear_solve_attempt_keep_givens_and_free_notes(self):
+        self.store.set_main(0, 9)
+        self.store.start_solving()
+        history_id = self.store.get_history()[0]["id"]
+        self.store.toggle_free(1, 2)
+        self.store.set_main(1, 7)
+        self.store.clear_attempt()
+
+        state = self.store.get_state()
+        self.assertEqual(state["mode"], "data_entry")
+        self.assertEqual(state["cells"][0]["main"], 9)
+        self.assertIsNone(state["cells"][1]["main"])
+        self.assertEqual(state["cells"][1]["free"], [2])
+
+        self.store.start_solving()
+        self.assertEqual(len(self.store.get_history()), 2)
+        self.store.load_history(history_id)
+        state = self.store.get_state()
+        self.assertEqual(state["mode"], "solving")
+        self.assertEqual(state["cells"][0]["main"], 9)
+        self.assertIsNone(state["cells"][1]["main"])
+
+    def test_given_cells_cannot_be_changed_during_solving(self):
+        self.store.set_main(0, 1)
+        self.store.start_solving()
+        with self.assertRaisesRegex(ValueError, "Given numbers cannot"):
+            self.store.set_main(0, 2)
+        self.assertEqual(self.store.get_state()["cells"][0]["main"], 1)
+
+
+class StateAnalysisTests(unittest.TestCase):
+    def test_single_candidate_is_calculated(self):
+        state = empty_state()
+        state["mode"] = "solving"
+        for index, number in enumerate([1, 2, 3, 4, 5, 6, 7, 8]):
+            state["cells"][index]["main"] = number
+
+        result = analyze_state(state)
+
+        self.assertEqual(result["cells"][8]["helpers"], [9])
+        self.assertEqual(result["cells"][8]["blinking_helpers"], [9])
+
+    def test_candidate_unique_in_a_row_is_marked_for_digit_blinking(self):
+        state = empty_state()
+        state["mode"] = "solving"
+        for column in range(8):
+            state["cells"][27 + column]["main"] = 1
+
+        result = analyze_state(state)
+
+        self.assertIn(1, result["cells"][8]["helpers"])
+        self.assertEqual(result["cells"][8]["blinking_helpers"], [1])
+        self.assertNotIn(1, result["cells"][0]["blinking_helpers"])
+
+    def test_data_entry_has_no_helper_numbers(self):
+        result = analyze_state(empty_state())
+        self.assertEqual(result["cells"][0]["helpers"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

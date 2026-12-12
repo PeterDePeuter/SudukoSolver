@@ -38,8 +38,17 @@ Each cell may contain:
 | Content | Meaning | Area |
 | --- | --- | --- |
 | Main number | The number occupying the cell | Main cell area |
-| Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area above the main number |
+| Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area below the main number |
 | Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area below the main number |
+- Place the main number at the top of the cell with minimal margin.
+- Let the visible helper or free-number grid use the full cell width.
+- Make candidate digits as large as possible without overlapping the main number.
+- Provide one display control with three choices: hide candidates, show helpers,
+  or show free numbers.
+- Hide both types of candidate numbers by default to keep the board uncluttered.
+- Never show helper and free numbers at the same time.
+- When visible, show the selected candidate type in a bold 3-by-3 arrangement
+  below the main-number area.
 
 ### 3.1 Main numbers
 
@@ -57,7 +66,9 @@ Each cell may contain:
 - Do not calculate or display helpers in data-entry mode.
 - Calculate helpers for all empty, non-given cells when solving begins.
 - Recalculate all helpers whenever a main number is added or removed.
-- If an empty cell has exactly one helper number, make the indication blink.
+- If an empty cell has exactly one helper number, blink that digit, not the cell.
+- In a row, column, or 3-by-3 box, if a candidate digit appears in exactly one
+  empty cell's helper numbers, blink that digit in that cell, not the cell.
 - Continue calculating helpers after conflicts instead of stopping at a
   contradiction.
 
@@ -105,6 +116,9 @@ When the free-number action is selected:
 
 ### 5.2 Keyboard input
 
+- Pressing the up, down, left, or right arrow key moves selection and keyboard
+  focus to the adjacent cell. At a board edge, selection stays on the boundary
+  cell and does not wrap to the opposite side.
 - Pressing a digit 1 through 9 while a cell is selected enters that digit as a
   main number.
 - Pressing Shift plus a digit toggles that digit in the selected cell's free
