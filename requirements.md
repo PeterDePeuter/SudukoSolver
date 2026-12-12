@@ -131,11 +131,19 @@ When the free-number action is selected:
 
 ## 7. Undo and Redo
 
-- Track main-number additions and removals made during solving.
+- Track each main-number edit made during solving, including adding, removing,
+  or changing a number in a cell.
+- Undo the most recent main-number edit:
+  - Undoing an addition removes the added number.
+  - Undoing a change restores the previous number.
+  - Undoing a removal restores the removed number.
+- Redo reapplies the most recently undone edit.
+- Redo is available only after an edit has been undone.
+- If a new main-number edit is made after one or more undos, discard the redo
+  chain; the discarded edits can no longer be redone.
 - Exclude given-number changes from undo and redo.
 - Exclude free-number changes from undo and redo.
 - Exclude helper-number changes from undo and redo.
-- Allow the user to undo and redo tracked main-number changes.
 - Keep undo and redo history only for the active browser session.
 - Do not require undo and redo history to survive a browser restart.
 
