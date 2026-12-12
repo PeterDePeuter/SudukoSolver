@@ -1,30 +1,186 @@
-build a sudoku helper, this will help you solving sudoku's but it will not solve them for you 
-the GUI should be a web interface 
-the back-end should be python
-there should be no external dependancies
+# Sudoku Helper Requirements
 
-show a 9 by nine grid containing 9 3 by 3 grids
-the 3 by 3 grids are delimited with ticker lines
-the rules are very simple
--in every 3-by-3 you need to enter the numbers 1 to 9
--on every horizontal line you need to enter the numbers 1 to 9
--on every vertical line you need to enter the numbers 1 to 9
+## 1. Overview
 
-there will be 2 phases in the game
--data entry where you enter the given numbers in the grid
--solving stage
+The Sudoku Helper is a browser-based application that lets a user enter a Sudoku
+puzzle and work through it one step at a time.
 
--during the solving stage evevry step is tracked and can be undone or redone
+### 1.1 Scope
 
-every gridcell can contain several numbers
--one main entry number this number has the biggest font, is in bold and  values can be 1 to 9
-    -during the data entry phase numbers will be colored black
-    -during the solving phase numbers will be colored green
-    -if an entered number is illegal, it will start blinking
--9 free numbers they will be below the main number in a smaller 3 by 3 grid, the size be a lot smaller then the main number
--the free numbers can be entered or removed manually
--9 helper numbers the will be above the main number in a smaller 3 by 3 grid, the size will be a lot smaller then the main number
-    -these number are automatically generated when leaving the data entry stage and will be updated every time a main number is added or removed
-    -these numbers are the only possible numbers in this cell, following the rules, and looking at the other number
-    -if there is only one possible number, it will start blinking
+- Use Python for the backend.
+- Use a web interface for the frontend.
+- Use no external dependencies.
+- Support desktop browsers and common desktop screen sizes.
+- The minimum supported viewport is 1240 by 1024 pixels.
+- Do not automatically solve the puzzle.
+- Leave puzzle completion decisions to the user.
+
+## 2. Board
+
+### 2.1 Board layout
+
+- Display a 9-by-9 grid.
+- Divide the grid into nine 3-by-3 boxes.
+- Render the boundaries between 3-by-3 boxes thicker than the regular grid lines.
+
+### 2.2 Sudoku rules
+
+- A completed valid board contains digits 1 through 9 exactly once in every row,
+  column, and 3-by-3 box.
+- Each main number must be between 1 and 9.
+- Conflicting input must remain visible and must be marked for the user.
+- The application must not reject or erase conflicting input.
+
+## 3. Cell Content
+
+Each cell may contain:
+
+| Content | Meaning | Area |
+| --- | --- | --- |
+| Main number | The number occupying the cell | Main cell area |
+| Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area above the main number |
+| Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area below the main number |
+
+### 3.1 Main numbers
+
+- A main number is either a puzzle-given number or a solving number.
+- Display given numbers in black.
+- Display solving numbers in green.
+- Make given numbers read-only during solving.
+- A cell can contain at most one main number.
+
+### 3.2 Helper numbers
+
+- Calculate helpers from the current main numbers.
+- Show a helper number only when it does not conflict with a main number in the
+  same row, column, or 3-by-3 box.
+- Do not calculate or display helpers in data-entry mode.
+- Calculate helpers for all empty, non-given cells when solving begins.
+- Recalculate all helpers whenever a main number is added or removed.
+- If an empty cell has exactly one helper number, make the indication blink.
+- Continue calculating helpers after conflicts instead of stopping at a
+  contradiction.
+
+### 3.3 Free numbers
+
+- Free numbers are user-controlled and independent of helpers.
+- Free numbers must not change when main numbers or helpers change.
+- Do not display helpers or free numbers in a cell that has a main number.
+- Provide a control to clear free numbers in the selected cell.
+- Provide a control to clear all free numbers on the board.
+
+## 4. Application Modes
+
+### 4.1 Data-entry mode
+
+- Enter puzzle-given numbers into cells.
+- Treat entered numbers as given numbers.
+- Do not calculate helper numbers in this mode.
+- Provide a control to switch from data-entry mode to solving mode.
+
+### 4.2 Solving mode
+
+- Allow the user to add and remove solving main numbers.
+- Allow the user to enter and remove free numbers.
+- Recalculate helpers after every main-number change.
+- Keep given numbers read-only and visually distinct.
+
+## 5. Input
+
+### 5.1 Mouse input
+
+- The user can select a cell with the mouse.
+- Provide a number pad containing digits 1 through 9.
+- Provide separate choices for main-number entry and free-number entry.
+
+When the main-number action is selected:
+
+- Enter the chosen digit into the selected cell.
+- Replace an existing main number with the chosen digit.
+
+When the free-number action is selected:
+
+- Remove a free number if it is already present.
+- Add a free number if it is not already present.
+
+### 5.2 Keyboard input
+
+- Pressing a digit 1 through 9 while a cell is selected enters that digit as a
+  main number.
+- Pressing Shift plus a digit toggles that digit in the selected cell's free
+  numbers.
+- Keyboard and mouse main-number entry must behave identically.
+- Entering a digit replaces an existing main number rather than removing or
+  rejecting it.
+
+### 5.3 Candidate controls
+
+- Provide a control to clear free numbers in the selected cell.
+- Provide a control to clear all free numbers on the board.
+
+## 6. Validation and Feedback
+
+- Detect duplicate main numbers in each row.
+- Detect duplicate main numbers in each column.
+- Detect duplicate main numbers in each 3-by-3 box.
+- Blink every conflicting main number.
+- Do not display a completion or success message when the board is full.
+- Keep blinking as the initial visual treatment.
+- Do not add an alternate non-blinking indicator unless a future requirement
+  explicitly requests one.
+
+## 7. Undo and Redo
+
+- Track main-number additions and removals made during solving.
+- Exclude given-number changes from undo and redo.
+- Exclude free-number changes from undo and redo.
+- Exclude helper-number changes from undo and redo.
+- Allow the user to undo and redo tracked main-number changes.
+- Keep undo and redo history only for the active browser session.
+- Do not require undo and redo history to survive a browser restart.
+
+## 8. Restarting and Clearing
+
+### 8.1 Entering data-entry mode
+
+- Provide a data-entry button during solving.
+- Before clearing puzzle data, ask the user to confirm.
+- Offer both of the following clear options:
+
+### 8.2 Clear solve attempt
+
+- Keep all given numbers.
+- Clear all solving main numbers.
+- Clear all helper numbers.
+- Keep all free numbers unchanged.
+
+### 8.3 Enter new puzzle
+
+- Clear all given numbers.
+- Clear all solving main numbers.
+- Clear all helper numbers.
+- Clear all free numbers.
+- Enter data-entry mode.
+
+## 9. Saving and History
+
+### 9.1 Puzzle persistence
+
+- Save every puzzle step.
+- Preserve the current puzzle across browser restarts.
+- Persist main numbers, given/solving status, mode, and free numbers.
+- Restore helper numbers as calculated data; they do not need to be stored
+  separately.
+- Save a puzzle as a new history entry whenever the user switches from
+  data-entry mode to solving mode.
+- Give every new history entry a unique timestamp identifier.
+
+### 9.2 History browsing
+
+- Provide a history button.
+- Show the saved puzzles in the history view.
+- Reload the selected history entry when the user chooses it.
+- Allow a loaded solve attempt to be cleared and replayed.
+- When replay begins and the user switches to solving again, save it as a new
+  history entry.
 
