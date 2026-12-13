@@ -69,7 +69,12 @@ function request(action, extra = {}) {
   return mutationQueue;
 }
 
-function makeMiniGrid(numbers, className, blinkingNumbers = []) {
+function makeMiniGrid(
+  numbers,
+  className,
+  blinkingNumbers = [],
+  blinkingReasons = {},
+) {
   const grid = document.createElement("span");
   grid.className = `mini-grid ${className}`;
   grid.setAttribute("aria-hidden", "true");
@@ -77,7 +82,13 @@ function makeMiniGrid(numbers, className, blinkingNumbers = []) {
     const item = document.createElement("span");
     item.className = "mini-number";
     item.textContent = numbers.includes(number) ? String(number) : "";
-    if (blinkingNumbers.includes(number)) item.classList.add("blink-candidate");
+    if (blinkingNumbers.includes(number)) {
+      item.classList.add("blink-candidate");
+      item.title = [
+        "Why this helper is blinking:",
+        ...(blinkingReasons[number] || []),
+      ].join("\n");
+    }
     grid.append(item);
   }
   return grid;
@@ -119,7 +130,14 @@ function renderBoard() {
 
     if (cell.main === null && state.mode === "solving") {
       if (candidateDisplay.value === "helpers") {
-        button.append(makeMiniGrid(cell.helpers, "helpers", cell.blinking_helpers));
+        button.append(
+          makeMiniGrid(
+            cell.helpers,
+            "helpers",
+            cell.blinking_helpers,
+            cell.blinking_helper_reasons,
+          ),
+        );
       } else if (candidateDisplay.value === "free") {
         button.append(makeMiniGrid(cell.free, "free-numbers"));
       }

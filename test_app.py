@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app import PuzzleStore, analyze_state, empty_state
+from app import PuzzleStore, analyze_state, empty_state, peer_indices
 
 
 class PuzzleStoreTests(unittest.TestCase):
@@ -226,6 +226,13 @@ class StateAnalysisTests(unittest.TestCase):
 
         self.assertEqual(result["cells"][8]["helpers"], [9])
         self.assertEqual(result["cells"][8]["blinking_helpers"], [9])
+        self.assertEqual(
+            result["cells"][8]["blinking_helper_reasons"][9],
+            [
+                "Only candidate in this cell.",
+                "Only possible location for 9 in row 1.",
+            ],
+        )
 
     def test_candidate_unique_in_a_row_is_marked_for_digit_blinking(self):
         state = empty_state()
@@ -238,6 +245,28 @@ class StateAnalysisTests(unittest.TestCase):
         self.assertIn(1, result["cells"][8]["helpers"])
         self.assertEqual(result["cells"][8]["blinking_helpers"], [1])
         self.assertNotIn(1, result["cells"][0]["blinking_helpers"])
+        self.assertTrue(
+            any(
+                "row 1" in reason
+                for reason in result["cells"][8]["blinking_helper_reasons"][1]
+            )
+        )
+
+    def test_blinking_helper_reports_row_column_and_box_reasons(self):
+        state = empty_state()
+        state["mode"] = "solving"
+        for index in peer_indices(0):
+            state["cells"][index]["main"] = 2
+
+        result = analyze_state(state)
+        reasons = result["cells"][0]["blinking_helper_reasons"][1]
+
+        self.assertIn("Only possible location for 1 in row 1.", reasons)
+        self.assertIn("Only possible location for 1 in column 1.", reasons)
+        self.assertIn(
+            "Only possible location for 1 in 3-by-3 box (rows 1-3, columns 1-3).",
+            reasons,
+        )
 
     def test_data_entry_has_no_helper_numbers(self):
         result = analyze_state(empty_state())

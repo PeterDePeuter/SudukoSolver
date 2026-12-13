@@ -37,10 +37,12 @@ Each cell may contain:
 
 | Content | Meaning | Area |
 | --- | --- | --- |
-| Main number | The number occupying the cell | Main cell area |
+| Main number | The number occupying the cell | Full cell for givens; top area for solving numbers |
 | Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area below the main number |
 | Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area below the main number |
-- Place the main number at the top of the cell with minimal margin.
+- Center given numbers vertically and horizontally and let them use the full
+  cell.
+- Position solving numbers at the top of the cell with minimal margin.
 - Let the visible helper or free-number grid use the full cell width.
 - Make candidate digits as large as possible without overlapping the main number.
 - Provide one display control with three choices: hide candidates, show helpers,
@@ -55,7 +57,8 @@ Each cell may contain:
 - A main number is either a puzzle-given number or a solving number.
 - Display given numbers in black.
 - Display solving numbers in dark green.
-- Use the same font size and boldness for solving numbers as for given numbers.
+- Make given numbers noticeably larger than solving numbers so they fill most
+  of the cell, and keep both types bold.
 - Make given numbers read-only during solving.
 - A cell can contain at most one main number.
 
@@ -70,6 +73,9 @@ Each cell may contain:
 - If an empty cell has exactly one helper number, blink that digit, not the cell.
 - In a row, column, or 3-by-3 box, if a candidate digit appears in exactly one
   empty cell's helper numbers, blink that digit in that cell, not the cell.
+- Hovering over a blinking helper shows every reason it is blinking, including
+  when it is the only candidate in its cell or the only possible location in a
+  row, column, or 3-by-3 box.
 - When a cell has one or more blinking helper digits, color the entire cell
   background light green.
 - Continue calculating helpers after conflicts instead of stopping at a

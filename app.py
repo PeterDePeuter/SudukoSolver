@@ -79,21 +79,37 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
     cells = copy.deepcopy(state["cells"])
     conflicts: set[int] = set()
 
-    units = []
-    units.extend([[row * 9 + col for col in range(9)] for row in range(9)])
-    units.extend([[row * 9 + col for row in range(9)] for col in range(9)])
+    units: list[tuple[str, list[int]]] = []
     units.extend(
-        [
-            [
-                (box_row + row) * 9 + box_col + col
-                for row in range(3)
-                for col in range(3)
-            ]
-            for box_row in (0, 3, 6)
-            for box_col in (0, 3, 6)
-        ]
+        (
+            f"row {row + 1}",
+            [row * 9 + col for col in range(9)],
+        )
+        for row in range(9)
     )
-    for unit in units:
+    units.extend(
+        (
+            f"column {column + 1}",
+            [row * 9 + column for row in range(9)],
+        )
+        for column in range(9)
+    )
+    for box_row in (0, 3, 6):
+        for box_column in (0, 3, 6):
+            units.append(
+                (
+                    (
+                        f"3-by-3 box (rows {box_row + 1}-{box_row + 3}, "
+                        f"columns {box_column + 1}-{box_column + 3})"
+                    ),
+                    [
+                        (box_row + row) * 9 + box_column + column
+                        for row in range(3)
+                        for column in range(3)
+                    ],
+                )
+            )
+    for _, unit in units:
         positions_by_number: dict[int, list[int]] = {}
         for index in unit:
             number = cells[index]["main"]
@@ -104,6 +120,9 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
                 conflicts.update(positions)
 
     blinking_helpers: list[set[int]] = [set() for _ in range(CELL_COUNT)]
+    blinking_helper_reasons: list[dict[int, list[str]]] = [
+        {} for _ in range(CELL_COUNT)
+    ]
     for index, cell in enumerate(cells):
         helpers = []
         if state["mode"] == "solving" and cell["main"] is None:
@@ -114,22 +133,32 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
             }
             helpers = sorted(DIGITS - occupied)
             if len(helpers) == 1:
-                blinking_helpers[index].add(helpers[0])
+                number = helpers[0]
+                blinking_helpers[index].add(number)
+                blinking_helper_reasons[index].setdefault(number, []).append(
+                    "Only candidate in this cell."
+                )
         cell["helpers"] = helpers
         cell["conflict"] = index in conflicts
 
     if state["mode"] == "solving":
-        for unit in units:
+        for unit_name, unit in units:
             candidate_positions: dict[int, list[int]] = {}
             for index in unit:
                 for number in cells[index]["helpers"]:
                     candidate_positions.setdefault(number, []).append(index)
             for number, positions in candidate_positions.items():
                 if len(positions) == 1:
-                    blinking_helpers[positions[0]].add(number)
+                    index = positions[0]
+                    blinking_helpers[index].add(number)
+                    reason = f"Only possible location for {number} in {unit_name}."
+                    reasons = blinking_helper_reasons[index].setdefault(number, [])
+                    if reason not in reasons:
+                        reasons.append(reason)
 
     for index, cell in enumerate(cells):
         cell["blinking_helpers"] = sorted(blinking_helpers[index])
+        cell["blinking_helper_reasons"] = blinking_helper_reasons[index]
 
     return {
         "mode": state["mode"],
