@@ -79,6 +79,9 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .cell:nth-child(n+73) { border-bottom: 0; }
 .cell:hover { background: #eff6fc; }
 .cell.selected { z-index: 1; background: #dceeff; box-shadow: inset 0 0 0 2px #1875bd; }
+.cell.has-blinking-helper,
+.cell.has-blinking-helper:hover,
+.cell.selected.has-blinking-helper { background-color: #e3f3df; }
 .cell:focus-visible { outline: 2px solid #176ea8; outline-offset: -4px; z-index: 2; }
 .cell.conflict .main-number { animation: conflict-blink 1s steps(2, start) infinite; color: #ba2525; }
 
@@ -97,7 +100,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 }
 
 .main-number.given { color: #15191e; font-weight: 600; }
-.main-number.user-number { color: #128044; }
+.main-number.user-number { color: #006400; font-weight: 600; }
 
 .mini-grid {
   position: absolute;

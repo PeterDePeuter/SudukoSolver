@@ -89,6 +89,14 @@ function renderBoard() {
     button.setAttribute("aria-label", `${cellName(index)}${cell.main ? `, ${cell.main}` : ", empty"}${cell.conflict ? ", conflicting number" : ""}`);
     if (selectedIndex === index) button.classList.add("selected");
     if (cell.conflict) button.classList.add("conflict");
+    if (
+      state.mode === "solving" &&
+      candidateDisplay.value === "helpers" &&
+      cell.main === null &&
+      cell.blinking_helpers.length > 0
+    ) {
+      button.classList.add("has-blinking-helper");
+    }
     button.addEventListener("click", () => {
       selectedIndex = index;
       render();

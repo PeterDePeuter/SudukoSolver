@@ -54,7 +54,8 @@ Each cell may contain:
 
 - A main number is either a puzzle-given number or a solving number.
 - Display given numbers in black.
-- Display solving numbers in green.
+- Display solving numbers in dark green.
+- Use the same font size and boldness for solving numbers as for given numbers.
 - Make given numbers read-only during solving.
 - A cell can contain at most one main number.
 
@@ -69,6 +70,8 @@ Each cell may contain:
 - If an empty cell has exactly one helper number, blink that digit, not the cell.
 - In a row, column, or 3-by-3 box, if a candidate digit appears in exactly one
   empty cell's helper numbers, blink that digit in that cell, not the cell.
+- When a cell has one or more blinking helper digits, color the entire cell
+  background light green.
 - Continue calculating helpers after conflicts instead of stopping at a
   contradiction.
 
@@ -143,6 +146,14 @@ When the free-number action is selected:
 - Do not add an alternate non-blinking indicator unless a future requirement
   explicitly requests one.
 
+## 6.1 Checkpoint possibility
+
+ - During any phase in the game the user has the possibility to mark a checkpoint
+  - this checkpoint has a unique number from 1 to ....
+  - the checkpoint is linked to the current unique cell which has focus, this cell with get a thick coloured border the first 7 checkpoints will get a unique distinct color, from then the colors will be reused
+  - goal of the checkpoint is to go back to this situation, so if the user decides to go back the entire undo log is applied, until the current checkpoint
+  - only the most recent checkpoint can be restored (and then the previous, and then the previous)
+  
 ## 7. Undo and Redo
 
 - Track each main-number edit made during solving, including adding, removing,
