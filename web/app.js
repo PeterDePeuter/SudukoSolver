@@ -1,5 +1,6 @@
 "use strict";
 
+// Cache the page elements that rendering and event handlers update.
 const boardElement = document.querySelector("#board");
 const modeLabel = document.querySelector("#mode-label");
 const selectionLabel = document.querySelector("#selection-label");
@@ -22,22 +23,27 @@ const historyDialog = document.querySelector("#history-dialog");
 const historyList = document.querySelector("#history-list");
 const emptyHistory = document.querySelector("#empty-history");
 
+// Keep transient browser state separate from the authoritative backend state.
 let state = null;
 let selectedIndex = null;
 let mutationQueue = Promise.resolve();
 
+// Convert a zero-based cell index to the row/column label shown in the UI.
 function cellName(index) {
   return `Row ${Math.floor(index / 9) + 1}, column ${(index % 9) + 1}`;
 }
 
+// Display an action or network error in the shared status area.
 function setStatus(message = "") {
   statusMessage.textContent = message;
 }
 
+// Read the selected mouse number-pad action, defaulting to main-number entry.
 function selectedEntryAction() {
   return document.querySelector('input[name="entry-action"]:checked')?.value ?? "main";
 }
 
+// Make newly entered free numbers visible by switching to their display mode.
 function showFreeCandidates() {
   if (candidateDisplay.value !== "free") {
     candidateDisplay.value = "free";
@@ -45,6 +51,7 @@ function showFreeCandidates() {
   }
 }
 
+// Send an action in order with earlier mutations, then render the returned state.
 function request(action, extra = {}) {
   const perform = async () => {
     setStatus("");
@@ -69,6 +76,7 @@ function request(action, extra = {}) {
   return mutationQueue;
 }
 
+// Build one 3-by-3 candidate grid and attach explanations to blinking digits.
 function makeMiniGrid(
   numbers,
   className,
@@ -94,6 +102,7 @@ function makeMiniGrid(
   return grid;
 }
 
+// Recreate the board from backend state, including selection and annotations.
 function renderBoard() {
   boardElement.replaceChildren();
   const checkpointByCell = new Map();
@@ -143,6 +152,7 @@ function renderBoard() {
       }
     } else if (cell.main !== null) {
       const main = document.createElement("span");
+      // In Helpers mode, main numbers occupy the whole cell like givens.
       const helperModeClass =
         !cell.given &&
         state.mode === "solving" &&
@@ -160,6 +170,7 @@ function renderBoard() {
   }
 }
 
+// Synchronize controls and labels with the latest puzzle state and selection.
 function render() {
   if (!state) return;
   const solving = state.mode === "solving";
@@ -199,6 +210,7 @@ function render() {
   renderBoard();
 }
 
+// Apply a chosen digit as either a main number or a free-number toggle.
 function selectedNumber(number) {
   if (selectedIndex === null) {
     setStatus("Select a cell first.");
@@ -221,10 +233,12 @@ function selectedNumber(number) {
   }
 }
 
+// Hide a modal dialog after a button or keyboard dismissal.
 function closeDialog(dialog) {
   dialog.hidden = true;
 }
 
+// Load saved puzzle summaries and populate the history-selection dialog.
 async function showHistory() {
   try {
     const response = await fetch("/api/history", { cache: "no-store" });
@@ -256,6 +270,7 @@ async function showHistory() {
   }
 }
 
+// Build the mouse number pad with one button for each Sudoku digit.
 for (let number = 1; number <= 9; number += 1) {
   const button = document.createElement("button");
   button.type = "button";
@@ -266,12 +281,14 @@ for (let number = 1; number <= 9; number += 1) {
   numberPad.append(button);
 }
 
+// Keep free-number entry and its visible candidate display in sync.
 document.querySelectorAll('input[name="entry-action"]').forEach((input) => {
   input.addEventListener("change", () => {
     if (input.checked && input.value === "free") showFreeCandidates();
   });
 });
 
+// Connect the main controls to their corresponding API actions.
 startSolvingButton.addEventListener("click", () => request("start_solving"));
 candidateDisplay.addEventListener("change", renderBoard);
 returnToEntryButton.addEventListener("click", () => {
@@ -305,6 +322,8 @@ clearCellFreeButton.addEventListener("click", () => {
 });
 clearAllFreeButton.addEventListener("click", () => request("clear_all_free"));
 document.querySelector("#history-button").addEventListener("click", showHistory);
+
+// Let cancel buttons and backdrop clicks dismiss either modal.
 document.querySelectorAll(".cancel-dialog").forEach((button) => {
   button.addEventListener("click", () => {
     closeDialog(clearDialog);
@@ -318,6 +337,7 @@ document.querySelectorAll(".dialog-backdrop").forEach((backdrop) => {
   });
 });
 
+// Handle arrow-key navigation, digit entry, deletion, and modal dismissal.
 document.addEventListener("keydown", (event) => {
   if (!state || clearDialog.hidden === false || historyDialog.hidden === false) return;
   if (
@@ -379,6 +399,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+// Fetch the persisted board before drawing the initial application view.
 async function initialize() {
   try {
     const response = await fetch("/api/state", { cache: "no-store" });

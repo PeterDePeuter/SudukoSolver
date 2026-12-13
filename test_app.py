@@ -6,6 +6,8 @@ from app import PuzzleStore, analyze_state, empty_state, peer_indices
 
 
 class PuzzleStoreTests(unittest.TestCase):
+    """Verify edits, persistence, history, undo/redo, and checkpoint behavior."""
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
@@ -216,6 +218,8 @@ class PuzzleStoreTests(unittest.TestCase):
 
 
 class StateAnalysisTests(unittest.TestCase):
+    """Verify helper candidates, blink reasons, conflicts, and mode behavior."""
+
     def test_single_candidate_is_calculated(self):
         state = empty_state()
         state["mode"] = "solving"

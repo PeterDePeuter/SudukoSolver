@@ -9,6 +9,7 @@
   </head>
   <body>
     <main class="app-shell">
+      <!-- Show the application mode and global history/start actions. -->
       <header class="topbar">
         <div>
           <h1>Sudoku Helper</h1>
@@ -20,7 +21,9 @@
         </div>
       </header>
 
+      <!-- DOM order matches the workspace columns: workflow, board, entry. -->
       <div class="workspace">
+        <!-- Editing history and puzzle lifecycle controls stay left of the board. -->
         <aside class="controls" aria-label="Puzzle workflow">
           <section class="control-section">
             <h2>Edit history</h2>
@@ -47,10 +50,12 @@
           </section>
         </aside>
 
+        <!-- The interactive 9-by-9 Sudoku board occupies the center column. -->
         <section class="board-wrap" aria-label="Sudoku board">
           <div id="board" class="board" role="grid" aria-label="Sudoku grid"></div>
         </section>
 
+        <!-- Selection, candidate display, and number-entry controls stay on the right. -->
         <aside class="controls" aria-label="Puzzle controls">
           <section class="control-section">
             <h2>Selected cell</h2>
@@ -78,6 +83,7 @@
       </div>
     </main>
 
+    <!-- Confirm destructive actions before clearing puzzle state. -->
     <div id="clear-dialog" class="dialog-backdrop" hidden>
       <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="clear-title">
         <h2 id="clear-title">Return to data entry</h2>
@@ -90,6 +96,7 @@
       </section>
     </div>
 
+    <!-- Show saved puzzle snapshots without leaving the current page. -->
     <div id="history-dialog" class="dialog-backdrop" hidden>
       <section class="dialog history-dialog" role="dialog" aria-modal="true" aria-labelledby="history-title">
         <div class="dialog-heading">

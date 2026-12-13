@@ -5,6 +5,9 @@
 The Sudoku Helper is a browser-based application that lets a user enter a Sudoku
 puzzle and work through it one step at a time.
 
+The allocation of behavior between backend and frontend is specified in
+[implementation_requirements.md](./implementation_requirements.md).
+
 ### 1.1 Scope
 
 - Use Python for the backend.
@@ -14,8 +17,22 @@ puzzle and work through it one step at a time.
 - The minimum supported viewport is 1240 by 1024 pixels.
 - Do not automatically solve the puzzle.
 - Leave puzzle completion decisions to the user.
-- Place edit history, checkpoints, and start-over controls to the left of the
-  Sudoku grid, with cell-entry controls to its right.
+
+### 1.2 Application layout
+
+- Place the application title and current mode at the upper left.
+- Place puzzle history and the data-entry-to-solving action at the upper right.
+- Use a three-column workspace in one horizontal row:
+  - Place edit history, checkpoints, and start-over controls in the left column,
+    in that order.
+  - Place the Sudoku grid in the center column.
+  - Place selected-cell information, candidate display, entry-mode choices,
+    number pad, cell-edit controls, and action status in the right column.
+- Keep the three columns in one row at the supported desktop viewport sizes.
+- Do not resize the board or controls to accommodate this layout; allow
+  horizontal scrolling when the available viewport is narrower than the
+  combined columns.
+- Keep confirmation and puzzle-history dialogs above the main workspace.
 
 ## 2. Board
 
@@ -39,9 +56,9 @@ Each cell may contain:
 
 | Content | Meaning | Area |
 | --- | --- | --- |
-| Main number | The number occupying the cell | Full cell for givens; full cell for solving numbers in Helpers display, top area otherwise |
-| Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area below the main number |
-| Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area below the main number |
+| Main number | The number occupying the cell | Full cell for givens; full cell in Helpers mode, top area otherwise |
+| Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area in an empty cell |
+| Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area in an empty cell |
 - Center given numbers vertically and horizontally and let them use the full
   cell.
 - In Helpers display, center solving numbers in the full cell and use the same
@@ -53,17 +70,16 @@ Each cell may contain:
 - Provide one display control with three choices: hide candidates, show helpers,
   or show free numbers.
 - Hide both types of candidate numbers by default to keep the board uncluttered.
+- Reset the candidate display to Hidden when the application page is loaded.
 - Never show helper and free numbers at the same time.
 - When visible, show the selected candidate type in a bold 3-by-3 arrangement
-  below the main-number area.
+  within empty cells.
 
 ### 3.1 Main numbers
 
 - A main number is either a puzzle-given number or a solving number.
-- Display given numbers in black.
-- Display solving numbers in dark green.
-- Keep given numbers black and solving numbers dark green, and make both types
-  bold.
+- Display given numbers in black and solving numbers in dark green. Keep both
+  types bold.
 - In Helpers display, give solving numbers the same large font size as given
   numbers; in other displays, keep solving numbers smaller.
 - Make given numbers read-only during solving.
@@ -92,6 +108,8 @@ Each cell may contain:
 
 - Free numbers are user-controlled and independent of helpers.
 - Free numbers must not change when main numbers or helpers change.
+- Allow free numbers only in empty cells; report an attempt to edit free numbers
+  in an occupied cell.
 - Do not display helpers or free numbers in a cell that has a main number.
 - Provide a control to clear free numbers in the selected cell.
 - Provide a control to clear all free numbers on the board.
@@ -111,12 +129,15 @@ Each cell may contain:
 - Allow the user to enter and remove free numbers.
 - Recalculate helpers after every main-number change.
 - Keep given numbers read-only and visually distinct.
+- Disable main-number editing controls when a given cell is selected.
 
 ## 5. Input
 
 ### 5.1 Mouse input
 
 - The user can select a cell with the mouse.
+- Show the selected cell's row and column, its number if occupied, and identify
+  given numbers as givens.
 - Provide a number pad containing digits 1 through 9.
 - Provide separate choices for main-number entry and free-number entry.
 
@@ -129,6 +150,7 @@ When the free-number action is selected:
 
 - Remove a free number if it is already present.
 - Add a free number if it is not already present.
+- Switch the candidate display to Free numbers so the changed note is visible.
 
 ### 5.2 Keyboard input
 
@@ -139,6 +161,8 @@ When the free-number action is selected:
   main number.
 - Pressing Shift plus a digit toggles that digit in the selected cell's free
   numbers.
+- Switch the candidate display to Free numbers after a Shift-plus-digit entry.
+- Pressing Backspace or Delete removes the selected solving main number.
 - Keyboard and mouse main-number entry must behave identically.
 - Entering a digit replaces an existing main number rather than removing or
   rejecting it.
@@ -150,6 +174,7 @@ When the free-number action is selected:
 
 ## 6. Validation and Feedback
 
+- Show a visible error message when an action cannot be completed.
 - Detect duplicate main numbers in each row.
 - Detect duplicate main numbers in each column.
 - Detect duplicate main numbers in each 3-by-3 box.
@@ -175,6 +200,8 @@ When the free-number action is selected:
   becomes the most recent one.
 - Checkpoint restore changes only solving main numbers tracked by undo/redo. It
   does not change puzzle-given numbers or free numbers.
+- After restoring a checkpoint, return selection and keyboard focus to its
+  marked cell.
 - If a new solving main-number edit discards a redo branch, also discard
   checkpoints positioned in that abandoned branch.
 - Checkpoints and their undo-history positions are session-only.
@@ -237,6 +264,7 @@ When the free-number action is selected:
 
 - Provide a history button.
 - Show the saved puzzles in the history view.
+- Show each history entry's save time and number of given cells.
 - Reload the selected history entry when the user chooses it.
 - Allow a loaded solve attempt to be cleared and replayed.
 - When replay begins and the user switches to solving again, save it as a new

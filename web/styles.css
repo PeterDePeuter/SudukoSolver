@@ -35,6 +35,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .mode-label { margin: 5px 0 0; color: #566473; font-size: 14px; }
 .top-actions { display: flex; align-items: center; gap: 10px; }
 
+/* Keep workflow controls, the board, and cell-entry controls in separate columns. */
 .workspace {
   display: grid;
   grid-template-columns: 345px minmax(658px, 1fr) 345px;
@@ -48,6 +49,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
   padding: 4px;
 }
 
+/* Preserve a square board with nine equal rows and columns. */
 .board {
   width: min(77vh, 830px, calc(100vw - 500px));
   min-width: 650px;
@@ -98,6 +100,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .cell.checkpoint-color-5 { --checkpoint-color: #827717; }
 .cell.checkpoint-color-6 { --checkpoint-color: #ad1457; }
 
+/* Main-number classes control placement, size, and given/solving distinction. */
 .main-number {
   position: absolute;
   top: 2px;
@@ -123,6 +126,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .main-number.given { color: #15191e; }
 .main-number.user-number { color: #006400; font-weight: 600; }
 
+/* Candidate grids occupy empty-cell space; blinking digits remain hoverable. */
 .mini-grid {
   position: absolute;
   left: 3px;
@@ -144,6 +148,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .blink-candidate { animation: candidate-blink 1.1s steps(2, start) infinite; }
 .mini-number.blink-candidate { pointer-events: auto; cursor: help; }
 
+/* Share the same panel treatment across the left and right control columns. */
 .controls {
   padding: 20px;
   border: 1px solid #d5dde4;
@@ -206,6 +211,7 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 .hint { margin: 0; color: #667481; font-size: 12px; line-height: 1.5; }
 .status-message { min-height: 18px; margin: 15px 0 0; color: #a52c2c; font-size: 13px; }
 
+/* Modal overlays keep confirmations and saved history above the main workspace. */
 .dialog-backdrop {
   position: fixed;
   z-index: 5;
@@ -238,9 +244,11 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 .history-entry time { color: #546372; font-size: 13px; }
 .history-entry span { color: #78838d; font-size: 12px; }
 
+/* Blink candidate and conflicting digits without animating their cell. */
 @keyframes candidate-blink { 50% { opacity: 0.22; } }
 @keyframes conflict-blink { 50% { opacity: 0.2; } }
 
+/* Shorter windows reduce vertical spacing without changing column sizes. */
 @media (max-height: 850px) {
   .app-shell { padding-top: 12px; }
   .topbar { min-height: 60px; margin-bottom: 8px; }

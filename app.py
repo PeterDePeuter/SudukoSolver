@@ -1,3 +1,5 @@
+"""Standard-library HTTP server and authoritative Sudoku application logic."""
+
 from __future__ import annotations
 
 import argparse
@@ -21,6 +23,7 @@ CELL_COUNT = 81
 
 
 def empty_state() -> dict[str, Any]:
+    """Create a fresh data-entry board with 81 empty cells."""
     return {
         "mode": "data_entry",
         "cells": [
@@ -31,6 +34,7 @@ def empty_state() -> dict[str, Any]:
 
 
 def validate_state(state: Any) -> dict[str, Any]:
+    """Validate persisted puzzle data and return a normalized copy."""
     if not isinstance(state, dict) or state.get("mode") not in {
         "data_entry",
         "solving",
@@ -62,6 +66,7 @@ def validate_state(state: Any) -> dict[str, Any]:
 
 
 def peer_indices(index: int) -> set[int]:
+    """Return all other cells sharing the indexed cell's row, column, or box."""
     row, column = divmod(index, 9)
     peers = {row * 9 + other for other in range(9)}
     peers.update(other * 9 + column for other in range(9))
@@ -76,9 +81,11 @@ def peer_indices(index: int) -> set[int]:
 
 
 def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
+    """Derive helper candidates, blink reasons, and conflicts without mutating state."""
     cells = copy.deepcopy(state["cells"])
     conflicts: set[int] = set()
 
+    # Keep unit names with indexes so hidden-single reasons can identify the unit.
     units: list[tuple[str, list[int]]] = []
     units.extend(
         (
@@ -109,6 +116,7 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
                     ],
                 )
             )
+    # Mark every cell containing a duplicate without rejecting the board.
     for _, unit in units:
         positions_by_number: dict[int, list[int]] = {}
         for index in unit:
@@ -123,6 +131,7 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
     blinking_helper_reasons: list[dict[int, list[str]]] = [
         {} for _ in range(CELL_COUNT)
     ]
+    # Candidates are the digits not already present among a cell's peers.
     for index, cell in enumerate(cells):
         helpers = []
         if state["mode"] == "solving" and cell["main"] is None:
@@ -142,6 +151,7 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
         cell["conflict"] = index in conflicts
 
     if state["mode"] == "solving":
+        # A digit with one candidate position in a unit is a hidden single.
         for unit_name, unit in units:
             candidate_positions: dict[int, list[int]] = {}
             for index in unit:
@@ -169,9 +179,10 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
 
 
 class PuzzleStore:
-    """Persist puzzles while keeping undo/redo and checkpoints session-local."""
+    """Own puzzle state, persistence, history, and session-local edit timelines."""
 
     def __init__(self, path: Path):
+        """Load persisted data or initialize a new puzzle store."""
         self.path = path
         self.lock = threading.RLock()
         self.edit_log: list[dict[str, Any]] = []
@@ -184,6 +195,7 @@ class PuzzleStore:
             self._load()
 
     def _load(self) -> None:
+        """Read and validate the current puzzle and its saved history."""
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             self.state = validate_state(data["state"])
@@ -201,6 +213,7 @@ class PuzzleStore:
             raise ValueError(f"Could not read saved puzzle data: {error}") from error
 
     def _save(self) -> None:
+        """Atomically persist current puzzle data and history as JSON."""
         data = {"state": self.state, "history": self.history}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = None
@@ -222,6 +235,7 @@ class PuzzleStore:
                 temp_path.unlink()
 
     def get_state(self) -> dict[str, Any]:
+        """Return calculated board state plus undo, redo, and checkpoint metadata."""
         with self.lock:
             result = analyze_state(self.state)
             result["can_undo"] = self.edit_cursor > 0
@@ -237,6 +251,7 @@ class PuzzleStore:
             return result
 
     def get_history(self) -> list[dict[str, Any]]:
+        """Return saved history summaries, with the newest entry first."""
         with self.lock:
             return [
                 {
@@ -249,11 +264,13 @@ class PuzzleStore:
             ]
 
     def _cell_index(self, value: Any) -> int:
+        """Validate and return a zero-based board cell index."""
         if type(value) is not int or not 0 <= value < CELL_COUNT:
             raise ValueError("Cell index must be between 0 and 80.")
         return value
 
     def set_main(self, index: Any, number: Any) -> None:
+        """Set, replace, or remove a main number and record solving edits."""
         with self.lock:
             index = self._cell_index(index)
             if number is not None and (
@@ -275,6 +292,7 @@ class PuzzleStore:
                 return
 
             if self.state["mode"] == "solving":
+                # Editing after undo creates a new timeline branch.
                 if self.edit_cursor < len(self.edit_log):
                     self.edit_log = self.edit_log[: self.edit_cursor]
                     self.checkpoints = [
@@ -290,6 +308,7 @@ class PuzzleStore:
             self._save()
 
     def mark_checkpoint(self, index: Any) -> None:
+        """Bookmark the selected cell and current solving-edit cursor."""
         with self.lock:
             checkpoint = {
                 "number": self.next_checkpoint_number,
@@ -300,12 +319,14 @@ class PuzzleStore:
             self.next_checkpoint_number += 1
 
     def restore_checkpoint(self) -> int:
+        """Restore the latest checkpoint and return its cell index for focus."""
         with self.lock:
             if not self.checkpoints:
                 raise ValueError("There is no checkpoint to restore.")
 
             checkpoint = self.checkpoints[-1]
             target_cursor = checkpoint["cursor"]
+            # Move the cursor in either direction to reach the saved position.
             while self.edit_cursor > target_cursor:
                 self.edit_cursor -= 1
                 self._apply_edit(
@@ -321,11 +342,13 @@ class PuzzleStore:
             return checkpoint["index"]
 
     def _apply_edit(self, edit: dict[str, Any], value_key: str) -> None:
+        """Apply one edit-log entry's before or after main-number values."""
         cell = self.state["cells"][edit["index"]]
         cell["main"] = edit[value_key]["main"]
         cell["given"] = edit[value_key]["given"]
 
     def toggle_free(self, index: Any, number: Any) -> None:
+        """Add or remove a user-controlled candidate in a solving cell."""
         with self.lock:
             index = self._cell_index(index)
             if type(number) is not int or number not in DIGITS:
@@ -341,6 +364,7 @@ class PuzzleStore:
             self._save()
 
     def clear_free(self, index: Any | None = None) -> None:
+        """Clear free numbers in one cell, or across the entire board."""
         with self.lock:
             if index is None:
                 for cell in self.state["cells"]:
@@ -350,6 +374,7 @@ class PuzzleStore:
             self._save()
 
     def start_solving(self) -> None:
+        """Switch modes, snapshot the givens in history, and reset edit tracking."""
         with self.lock:
             if self.state["mode"] != "data_entry":
                 raise ValueError("The puzzle is already in solving mode.")
@@ -357,6 +382,7 @@ class PuzzleStore:
             created_at = datetime.now(timezone.utc)
             timestamp = created_at.isoformat(timespec="microseconds")
             existing_ids = {entry["id"] for entry in self.history}
+            # Advance by a microsecond if two starts share the same timestamp.
             while timestamp in existing_ids:
                 created_at += timedelta(microseconds=1)
                 timestamp = created_at.isoformat(timespec="microseconds")
@@ -368,6 +394,7 @@ class PuzzleStore:
             self._save()
 
     def clear_attempt(self) -> None:
+        """Remove solving numbers while preserving givens and free-number notes."""
         with self.lock:
             for cell in self.state["cells"]:
                 if not cell["given"]:
@@ -377,12 +404,14 @@ class PuzzleStore:
             self._save()
 
     def new_puzzle(self) -> None:
+        """Replace the current board with a clean data-entry puzzle."""
         with self.lock:
             self.state = empty_state()
             self._reset_session_edits()
             self._save()
 
     def load_history(self, entry_id: Any) -> None:
+        """Load a saved puzzle snapshot and reset session-only edit history."""
         with self.lock:
             if not isinstance(entry_id, str):
                 raise ValueError("Invalid history entry.")
@@ -395,17 +424,20 @@ class PuzzleStore:
             raise ValueError("That history entry was not found.")
 
     def _reset_session_edits(self) -> None:
+        """Clear undo, redo, and checkpoint state for the current attempt."""
         self.edit_log.clear()
         self.edit_cursor = 0
         self.checkpoints.clear()
         self.next_checkpoint_number = 1
 
     def _renumber_checkpoints(self) -> None:
+        """Compact active checkpoint numbers and update the next number."""
         for number, checkpoint in enumerate(self.checkpoints, start=1):
             checkpoint["number"] = number
         self.next_checkpoint_number = len(self.checkpoints) + 1
 
     def undo(self) -> None:
+        """Apply the previous solving edit and move the timeline cursor backward."""
         with self.lock:
             if self.edit_cursor == 0:
                 raise ValueError("There is no main-number edit to undo.")
@@ -414,6 +446,7 @@ class PuzzleStore:
             self._save()
 
     def redo(self) -> None:
+        """Reapply the next solving edit and move the timeline cursor forward."""
         with self.lock:
             if self.edit_cursor >= len(self.edit_log):
                 raise ValueError("There is no main-number edit to redo.")
@@ -423,9 +456,12 @@ class PuzzleStore:
 
 
 class SudokuRequestHandler(BaseHTTPRequestHandler):
+    """Serve the web assets and JSON API for one shared puzzle store."""
+
     store: PuzzleStore
 
     def do_GET(self) -> None:
+        """Route asset, current-state, and saved-history requests."""
         path = urlparse(self.path).path
         if path == "/api/state":
             self._send_json(200, self.store.get_state())
@@ -441,6 +477,7 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Not found."})
 
     def do_POST(self) -> None:
+        """Validate an action request, apply it, and return the updated state."""
         if urlparse(self.path).path != "/api/action":
             self._send_json(404, {"error": "Not found."})
             return
@@ -465,6 +502,7 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
             self._send_json(500, {"error": "Could not save puzzle data to disk."})
 
     def _perform_action(self, payload: dict[str, Any]) -> int | None:
+        """Dispatch a validated action name to the corresponding store method."""
         action = payload["action"]
         if action == "set_main":
             self.store.set_main(payload.get("index"), payload.get("number"))
@@ -497,6 +535,7 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
         return None
 
     def _send_file(self, name: str, content_type: str) -> None:
+        """Serve a named web asset with its content type and safe response headers."""
         try:
             body = (WEB_ROOT / name).read_bytes()
         except OSError:
@@ -511,6 +550,7 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _send_json(self, status: int, data: Any) -> None:
+        """Serialize a JSON response and disable client-side caching."""
         body = json.dumps(data, separators=(",", ":")).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -520,10 +560,12 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, format: str, *args: Any) -> None:
+        """Send standard HTTP request logs through the application logger."""
         logging.info("%s - %s", self.address_string(), format % args)
 
 
 def main() -> None:
+    """Parse server options, construct the store, and run the HTTP server."""
     parser = argparse.ArgumentParser(description="Run the Sudoku Helper.")
     parser.add_argument("--host", default="127.0.0.1", help="Interface to bind to.")
     parser.add_argument("--port", type=int, default=8000, help="Port to listen on.")
@@ -536,7 +578,10 @@ def main() -> None:
     args = parser.parse_args()
     store = PuzzleStore(args.data)
 
+    # Bind the store to this server's handler class.
     class Handler(SudokuRequestHandler):
+        """Associate this process's puzzle store with incoming requests."""
+
         pass
 
     Handler.store = store
