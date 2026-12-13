@@ -32,6 +32,8 @@ running application session.
   while solving. Only one type is shown at a time; candidate digits are bold.
 - Hover over a blinking helper to see why it is blinking. If multiple Sudoku
   rules make it blink, all of those reasons are shown.
+- In **Helpers** display, givens and solving numbers share the same large,
+  centered size while retaining distinct colors.
 - In solving mode, choose **Free number** on the number pad or press
   `Shift` + `1`–`9` to toggle a free number. Free-number entry automatically
   switches the candidate display to **Free numbers** so the result is visible.

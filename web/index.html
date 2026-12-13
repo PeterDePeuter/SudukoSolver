@@ -21,6 +21,32 @@
       </header>
 
       <div class="workspace">
+        <aside class="controls" aria-label="Puzzle workflow">
+          <section class="control-section">
+            <h2>Edit history</h2>
+            <div class="button-row">
+              <button id="undo" class="button secondary" type="button" disabled>Undo</button>
+              <button id="redo" class="button secondary" type="button" disabled>Redo</button>
+            </div>
+            <p class="hint">Keyboard: 1–9 enters a main number, Shift+1–9 toggles a free number, Backspace/Delete removes a main number.</p>
+          </section>
+
+          <section class="control-section">
+            <h2>Checkpoints</h2>
+            <p id="checkpoint-status" class="hint">Select a cell, then mark a checkpoint.</p>
+            <div class="checkpoint-controls">
+              <button id="mark-checkpoint" class="button secondary" type="button" disabled>Mark checkpoint on selected cell</button>
+              <button id="restore-checkpoint" class="button secondary" type="button" disabled>Restore latest checkpoint</button>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <h2>Start over</h2>
+            <p class="hint">Return to data entry to replay this puzzle or enter a new one.</p>
+            <button id="return-to-entry" class="button danger" type="button" hidden>Return to data entry…</button>
+          </section>
+        </aside>
+
         <section class="board-wrap" aria-label="Sudoku board">
           <div id="board" class="board" role="grid" aria-label="Sudoku grid"></div>
         </section>
@@ -46,30 +72,6 @@
               <button id="clear-cell-free" class="button secondary" type="button">Clear cell free numbers</button>
             </div>
             <button id="clear-all-free" class="button text-button" type="button">Clear all free numbers</button>
-          </section>
-
-          <section class="control-section">
-            <h2>Edit history</h2>
-            <div class="button-row">
-              <button id="undo" class="button secondary" type="button" disabled>Undo</button>
-              <button id="redo" class="button secondary" type="button" disabled>Redo</button>
-            </div>
-            <p class="hint">Keyboard: 1–9 enters a main number, Shift+1–9 toggles a free number, Backspace/Delete removes a main number.</p>
-          </section>
-
-          <section class="control-section">
-            <h2>Checkpoints</h2>
-            <p id="checkpoint-status" class="hint">Select a cell, then mark a checkpoint.</p>
-            <div class="checkpoint-controls">
-              <button id="mark-checkpoint" class="button secondary" type="button" disabled>Mark checkpoint on selected cell</button>
-              <button id="restore-checkpoint" class="button secondary" type="button" disabled>Restore latest checkpoint</button>
-            </div>
-          </section>
-
-          <section class="control-section">
-            <h2>Start over</h2>
-            <p class="hint">Return to data entry to replay this puzzle or enter a new one.</p>
-            <button id="return-to-entry" class="button danger" type="button" hidden>Return to data entry…</button>
           </section>
           <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
         </aside>

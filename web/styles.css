@@ -37,7 +37,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(640px, 1fr) 345px;
+  grid-template-columns: 345px minmax(658px, 1fr) 345px;
   align-items: start;
   gap: 28px;
 }
@@ -112,14 +112,15 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
   font-weight: 500;
 }
 
-.main-number.given {
+.main-number.given,
+.main-number.user-number.helper-mode {
   top: 0;
   height: 100%;
   align-items: center;
-  color: #15191e;
   font-size: clamp(36px, 7vh, 64px);
   font-weight: 600;
 }
+.main-number.given { color: #15191e; }
 .main-number.user-number { color: #006400; font-weight: 600; }
 
 .mini-grid {

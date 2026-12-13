@@ -143,7 +143,13 @@ function renderBoard() {
       }
     } else if (cell.main !== null) {
       const main = document.createElement("span");
-      main.className = `main-number ${cell.given ? "given" : "user-number"}`;
+      const helperModeClass =
+        !cell.given &&
+        state.mode === "solving" &&
+        candidateDisplay.value === "helpers"
+          ? " helper-mode"
+          : "";
+      main.className = `main-number ${cell.given ? "given" : "user-number"}${helperModeClass}`;
       main.textContent = String(cell.main);
       button.append(main);
     }

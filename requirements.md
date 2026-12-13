@@ -14,6 +14,8 @@ puzzle and work through it one step at a time.
 - The minimum supported viewport is 1240 by 1024 pixels.
 - Do not automatically solve the puzzle.
 - Leave puzzle completion decisions to the user.
+- Place edit history, checkpoints, and start-over controls to the left of the
+  Sudoku grid, with cell-entry controls to its right.
 
 ## 2. Board
 
@@ -37,12 +39,15 @@ Each cell may contain:
 
 | Content | Meaning | Area |
 | --- | --- | --- |
-| Main number | The number occupying the cell | Full cell for givens; top area for solving numbers |
+| Main number | The number occupying the cell | Full cell for givens; full cell for solving numbers in Helpers display, top area otherwise |
 | Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area below the main number |
 | Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area below the main number |
 - Center given numbers vertically and horizontally and let them use the full
   cell.
-- Position solving numbers at the top of the cell with minimal margin.
+- In Helpers display, center solving numbers in the full cell and use the same
+  large font size as given numbers.
+- In Hidden and Free numbers displays, position solving numbers at the top of
+  the cell with minimal margin.
 - Let the visible helper or free-number grid use the full cell width.
 - Make candidate digits as large as possible without overlapping the main number.
 - Provide one display control with three choices: hide candidates, show helpers,
@@ -57,8 +62,10 @@ Each cell may contain:
 - A main number is either a puzzle-given number or a solving number.
 - Display given numbers in black.
 - Display solving numbers in dark green.
-- Make given numbers noticeably larger than solving numbers so they fill most
-  of the cell, and keep both types bold.
+- Keep given numbers black and solving numbers dark green, and make both types
+  bold.
+- In Helpers display, give solving numbers the same large font size as given
+  numbers; in other displays, keep solving numbers smaller.
 - Make given numbers read-only during solving.
 - A cell can contain at most one main number.
 
