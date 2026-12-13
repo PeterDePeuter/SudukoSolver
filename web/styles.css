@@ -85,6 +85,19 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .cell:focus-visible { outline: 2px solid #176ea8; outline-offset: -4px; z-index: 2; }
 .cell.conflict .main-number { animation: conflict-blink 1s steps(2, start) infinite; color: #ba2525; }
 
+.cell[class*="checkpoint-color-"] {
+  outline: 3px solid var(--checkpoint-color);
+  outline-offset: -3px;
+  z-index: 3;
+}
+.cell.checkpoint-color-0 { --checkpoint-color: #c62828; }
+.cell.checkpoint-color-1 { --checkpoint-color: #1565c0; }
+.cell.checkpoint-color-2 { --checkpoint-color: #ef6c00; }
+.cell.checkpoint-color-3 { --checkpoint-color: #7b1fa2; }
+.cell.checkpoint-color-4 { --checkpoint-color: #00838f; }
+.cell.checkpoint-color-5 { --checkpoint-color: #827717; }
+.cell.checkpoint-color-6 { --checkpoint-color: #ad1457; }
+
 .main-number {
   position: absolute;
   top: 2px;
@@ -138,6 +151,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 
 .control-section h2 { margin: 0 0 12px; font-size: 16px; }
 .selection-label { min-height: 20px; margin: -4px 0 12px; color: #566473; font-size: 13px; }
+.checkpoint-controls { display: grid; gap: 8px; margin-top: 11px; }
 .candidate-toggle { display: block; margin: 0 0 6px; color: #354757; font-size: 13px; }
 .candidate-display { width: 100%; height: 36px; margin: 0 0 14px; padding: 0 9px; border: 1px solid #cbd5de; border-radius: 6px; background: #fff; color: #283b4b; font: inherit; font-size: 13px; }
 .entry-mode { display: flex; gap: 14px; margin: 0 0 12px; padding: 0; border: 0; font-size: 13px; }

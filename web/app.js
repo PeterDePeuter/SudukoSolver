@@ -11,6 +11,9 @@ const startSolvingButton = document.querySelector("#start-solving");
 const returnToEntryButton = document.querySelector("#return-to-entry");
 const undoButton = document.querySelector("#undo");
 const redoButton = document.querySelector("#redo");
+const markCheckpointButton = document.querySelector("#mark-checkpoint");
+const restoreCheckpointButton = document.querySelector("#restore-checkpoint");
+const checkpointStatus = document.querySelector("#checkpoint-status");
 const clearCellFreeButton = document.querySelector("#clear-cell-free");
 const clearAllFreeButton = document.querySelector("#clear-all-free");
 const removeMainButton = document.querySelector("#remove-main");
@@ -54,6 +57,9 @@ function request(action, extra = {}) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "The action failed.");
       state = result.state;
+      if (Number.isInteger(result.restored_checkpoint_index)) {
+        selectedIndex = result.restored_checkpoint_index;
+      }
       render();
     } catch (error) {
       setStatus(error.message);
@@ -79,6 +85,10 @@ function makeMiniGrid(numbers, className, blinkingNumbers = []) {
 
 function renderBoard() {
   boardElement.replaceChildren();
+  const checkpointByCell = new Map();
+  state.checkpoints.forEach((checkpoint) => {
+    checkpointByCell.set(checkpoint.index, checkpoint);
+  });
   state.cells.forEach((cell, index) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -89,6 +99,11 @@ function renderBoard() {
     button.setAttribute("aria-label", `${cellName(index)}${cell.main ? `, ${cell.main}` : ", empty"}${cell.conflict ? ", conflicting number" : ""}`);
     if (selectedIndex === index) button.classList.add("selected");
     if (cell.conflict) button.classList.add("conflict");
+    const checkpoint = checkpointByCell.get(index);
+    if (checkpoint) {
+      button.classList.add(`checkpoint-color-${checkpoint.color}`);
+      button.title = `Checkpoint ${checkpoint.number}`;
+    }
     if (
       state.mode === "solving" &&
       candidateDisplay.value === "helpers" &&
@@ -130,6 +145,19 @@ function render() {
   entryMode.hidden = !solving;
   undoButton.disabled = !state.can_undo;
   redoButton.disabled = !state.can_redo;
+  const latestCheckpoint = state.checkpoints[state.checkpoints.length - 1];
+  markCheckpointButton.disabled = selectedIndex === null;
+  restoreCheckpointButton.disabled = !latestCheckpoint;
+  restoreCheckpointButton.textContent = latestCheckpoint
+    ? `Restore checkpoint ${latestCheckpoint.number}`
+    : "Restore latest checkpoint";
+  checkpointStatus.textContent = latestCheckpoint
+    ? `Latest: checkpoint ${latestCheckpoint.number} at ${cellName(latestCheckpoint.index)}. ${
+        state.checkpoints.length > 1
+          ? `${state.checkpoints.length - 1} earlier checkpoint(s) remain.`
+          : "No earlier checkpoints."
+      }`
+    : "Select a cell, then mark a checkpoint.";
   clearAllFreeButton.disabled = !solving;
   if (selectedIndex === null) {
     selectionLabel.textContent = "Select a cell on the board";
@@ -237,6 +265,14 @@ document.querySelector("#new-puzzle").addEventListener("click", async () => {
 });
 undoButton.addEventListener("click", () => request("undo"));
 redoButton.addEventListener("click", () => request("redo"));
+markCheckpointButton.addEventListener("click", () => {
+  if (selectedIndex !== null) {
+    request("mark_checkpoint", { index: selectedIndex });
+  }
+});
+restoreCheckpointButton.addEventListener("click", () => {
+  request("restore_checkpoint");
+});
 removeMainButton.addEventListener("click", () => {
   if (selectedIndex !== null) request("set_main", { index: selectedIndex, number: null });
 });

@@ -140,13 +140,15 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
 
 
 class PuzzleStore:
-    """Persist the active puzzle and history; keep undo/redo session-local."""
+    """Persist puzzles while keeping undo/redo and checkpoints session-local."""
 
     def __init__(self, path: Path):
         self.path = path
         self.lock = threading.RLock()
-        self.undo_stack: list[dict[str, Any]] = []
-        self.redo_stack: list[dict[str, Any]] = []
+        self.edit_log: list[dict[str, Any]] = []
+        self.edit_cursor = 0
+        self.checkpoints: list[dict[str, Any]] = []
+        self.next_checkpoint_number = 1
         self.history: list[dict[str, Any]] = []
         self.state = empty_state()
         if self.path.exists():
@@ -193,8 +195,16 @@ class PuzzleStore:
     def get_state(self) -> dict[str, Any]:
         with self.lock:
             result = analyze_state(self.state)
-            result["can_undo"] = bool(self.undo_stack)
-            result["can_redo"] = bool(self.redo_stack)
+            result["can_undo"] = self.edit_cursor > 0
+            result["can_redo"] = self.edit_cursor < len(self.edit_log)
+            result["checkpoints"] = [
+                {
+                    "number": checkpoint["number"],
+                    "index": checkpoint["index"],
+                    "color": (checkpoint["number"] - 1) % 7,
+                }
+                for checkpoint in self.checkpoints
+            ]
             return result
 
     def get_history(self) -> list[dict[str, Any]]:
@@ -236,11 +246,55 @@ class PuzzleStore:
                 return
 
             if self.state["mode"] == "solving":
-                self.undo_stack.append(
+                if self.edit_cursor < len(self.edit_log):
+                    self.edit_log = self.edit_log[: self.edit_cursor]
+                    self.checkpoints = [
+                        checkpoint
+                        for checkpoint in self.checkpoints
+                        if checkpoint["cursor"] <= self.edit_cursor
+                    ]
+                    self._renumber_checkpoints()
+                self.edit_log.append(
                     {"index": index, "before": before, "after": after}
                 )
-                self.redo_stack.clear()
+                self.edit_cursor += 1
             self._save()
+
+    def mark_checkpoint(self, index: Any) -> None:
+        with self.lock:
+            checkpoint = {
+                "number": self.next_checkpoint_number,
+                "index": self._cell_index(index),
+                "cursor": self.edit_cursor,
+            }
+            self.checkpoints.append(checkpoint)
+            self.next_checkpoint_number += 1
+
+    def restore_checkpoint(self) -> int:
+        with self.lock:
+            if not self.checkpoints:
+                raise ValueError("There is no checkpoint to restore.")
+
+            checkpoint = self.checkpoints[-1]
+            target_cursor = checkpoint["cursor"]
+            while self.edit_cursor > target_cursor:
+                self.edit_cursor -= 1
+                self._apply_edit(
+                    self.edit_log[self.edit_cursor], "before"
+                )
+            while self.edit_cursor < target_cursor:
+                self._apply_edit(self.edit_log[self.edit_cursor], "after")
+                self.edit_cursor += 1
+
+            self.checkpoints.pop()
+            self._renumber_checkpoints()
+            self._save()
+            return checkpoint["index"]
+
+    def _apply_edit(self, edit: dict[str, Any], value_key: str) -> None:
+        cell = self.state["cells"][edit["index"]]
+        cell["main"] = edit[value_key]["main"]
+        cell["given"] = edit[value_key]["given"]
 
     def toggle_free(self, index: Any, number: Any) -> None:
         with self.lock:
@@ -280,8 +334,8 @@ class PuzzleStore:
             self.history.append(
                 {"id": timestamp, "state": copy.deepcopy(self.state)}
             )
-            self.undo_stack.clear()
-            self.redo_stack.clear()
+            self.edit_log.clear()
+            self.edit_cursor = 0
             self._save()
 
     def clear_attempt(self) -> None:
@@ -290,15 +344,13 @@ class PuzzleStore:
                 if not cell["given"]:
                     cell["main"] = None
             self.state["mode"] = "data_entry"
-            self.undo_stack.clear()
-            self.redo_stack.clear()
+            self._reset_session_edits()
             self._save()
 
     def new_puzzle(self) -> None:
         with self.lock:
             self.state = empty_state()
-            self.undo_stack.clear()
-            self.redo_stack.clear()
+            self._reset_session_edits()
             self._save()
 
     def load_history(self, entry_id: Any) -> None:
@@ -308,32 +360,36 @@ class PuzzleStore:
             for entry in self.history:
                 if entry["id"] == entry_id:
                     self.state = copy.deepcopy(entry["state"])
-                    self.undo_stack.clear()
-                    self.redo_stack.clear()
+                    self._reset_session_edits()
                     self._save()
                     return
             raise ValueError("That history entry was not found.")
 
+    def _reset_session_edits(self) -> None:
+        self.edit_log.clear()
+        self.edit_cursor = 0
+        self.checkpoints.clear()
+        self.next_checkpoint_number = 1
+
+    def _renumber_checkpoints(self) -> None:
+        for number, checkpoint in enumerate(self.checkpoints, start=1):
+            checkpoint["number"] = number
+        self.next_checkpoint_number = len(self.checkpoints) + 1
+
     def undo(self) -> None:
         with self.lock:
-            if not self.undo_stack:
+            if self.edit_cursor == 0:
                 raise ValueError("There is no main-number edit to undo.")
-            edit = self.undo_stack.pop()
-            cell = self.state["cells"][edit["index"]]
-            cell["main"] = edit["before"]["main"]
-            cell["given"] = edit["before"]["given"]
-            self.redo_stack.append(edit)
+            self.edit_cursor -= 1
+            self._apply_edit(self.edit_log[self.edit_cursor], "before")
             self._save()
 
     def redo(self) -> None:
         with self.lock:
-            if not self.redo_stack:
+            if self.edit_cursor >= len(self.edit_log):
                 raise ValueError("There is no main-number edit to redo.")
-            edit = self.redo_stack.pop()
-            cell = self.state["cells"][edit["index"]]
-            cell["main"] = edit["after"]["main"]
-            cell["given"] = edit["after"]["given"]
-            self.undo_stack.append(edit)
+            self._apply_edit(self.edit_log[self.edit_cursor], "after")
+            self.edit_cursor += 1
             self._save()
 
 
@@ -368,15 +424,18 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
                 payload.get("action"), str
             ):
                 raise ValueError("Invalid action request.")
-            self._perform_action(payload)
-            self._send_json(200, {"state": self.store.get_state()})
+            restored_checkpoint_index = self._perform_action(payload)
+            result = {"state": self.store.get_state()}
+            if restored_checkpoint_index is not None:
+                result["restored_checkpoint_index"] = restored_checkpoint_index
+            self._send_json(200, result)
         except (ValueError, json.JSONDecodeError) as error:
             self._send_json(400, {"error": str(error)})
         except OSError:
             logging.exception("Could not save Sudoku state")
             self._send_json(500, {"error": "Could not save puzzle data to disk."})
 
-    def _perform_action(self, payload: dict[str, Any]) -> None:
+    def _perform_action(self, payload: dict[str, Any]) -> int | None:
         action = payload["action"]
         if action == "set_main":
             self.store.set_main(payload.get("index"), payload.get("number"))
@@ -400,8 +459,13 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
             self.store.undo()
         elif action == "redo":
             self.store.redo()
+        elif action == "mark_checkpoint":
+            self.store.mark_checkpoint(payload.get("index"))
+        elif action == "restore_checkpoint":
+            return self.store.restore_checkpoint()
         else:
             raise ValueError("Unknown action.")
+        return None
 
     def _send_file(self, name: str, content_type: str) -> None:
         try:

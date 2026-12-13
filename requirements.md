@@ -148,11 +148,23 @@ When the free-number action is selected:
 
 ## 6.1 Checkpoint possibility
 
- - During any phase in the game the user has the possibility to mark a checkpoint
-  - this checkpoint has a unique number from 1 to ....
-  - the checkpoint is linked to the current unique cell which has focus, this cell with get a thick coloured border the first 7 checkpoints will get a unique distinct color, from then the colors will be reused
-  - goal of the checkpoint is to go back to this situation, so if the user decides to go back the entire undo log is applied, until the current checkpoint
-  - only the most recent checkpoint can be restored (and then the previous, and then the previous)
+- Allow the user to mark a checkpoint during any application phase, attached to
+  the currently selected cell.
+- Assign checkpoints sequential, unique numbers starting at 1 for the current
+  puzzle attempt.
+- Keep active checkpoint numbers consecutive. When a checkpoint is removed,
+  decrease the counter so the next checkpoint reuses the next available number.
+- Give each checkpoint cell a thick colored border. Use a distinct color for
+  each of the first seven checkpoints, then reuse those colors in sequence.
+- Allow the user to restore only the most recently marked checkpoint. Restore
+  it by undoing or redoing solving main-number edits until its undo-history
+  position is reached, then remove that checkpoint so the previous checkpoint
+  becomes the most recent one.
+- Checkpoint restore changes only solving main numbers tracked by undo/redo. It
+  does not change puzzle-given numbers or free numbers.
+- If a new solving main-number edit discards a redo branch, also discard
+  checkpoints positioned in that abandoned branch.
+- Checkpoints and their undo-history positions are session-only.
   
 ## 7. Undo and Redo
 

@@ -58,12 +58,14 @@ class PuzzleStoreTests(unittest.TestCase):
         self.store.set_main(0, 6)
         self.store.start_solving()
         self.store.set_main(1, 4)
+        self.store.mark_checkpoint(1)
 
         restored = PuzzleStore(self.data_path)
 
         self.assertEqual(restored.get_state()["cells"][1]["main"], 4)
         self.assertEqual(len(restored.get_history()), 1)
         self.assertFalse(restored.get_state()["can_undo"])
+        self.assertFalse(restored.get_state()["checkpoints"])
         self.assertEqual(restored.get_state()["cells"][0]["helpers"], [])
 
     def test_history_reload_and_clear_solve_attempt_keep_givens_and_free_notes(self):
@@ -94,6 +96,123 @@ class PuzzleStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Given numbers cannot"):
             self.store.set_main(0, 2)
         self.assertEqual(self.store.get_state()["cells"][0]["main"], 1)
+
+    def test_checkpoint_restores_solving_numbers_but_keeps_givens_and_free_notes(self):
+        self.store.set_main(0, 9)
+        self.store.mark_checkpoint(1)
+        self.store.start_solving()
+        self.store.set_main(1, 2)
+        self.store.toggle_free(1, 7)
+        self.store.set_main(2, 3)
+
+        restored_index = self.store.restore_checkpoint()
+        state = self.store.get_state()
+
+        self.assertEqual(restored_index, 1)
+        self.assertEqual(state["cells"][0]["main"], 9)
+        self.assertTrue(state["cells"][0]["given"])
+        self.assertIsNone(state["cells"][1]["main"])
+        self.assertEqual(state["cells"][1]["free"], [7])
+        self.assertIsNone(state["cells"][2]["main"])
+        self.assertFalse(state["checkpoints"])
+        self.assertTrue(state["can_redo"])
+
+    def test_checkpoints_restore_latest_then_previous_and_keep_their_colors(self):
+        self.store.start_solving()
+        self.store.set_main(0, 1)
+        self.store.mark_checkpoint(1)
+        self.store.set_main(1, 2)
+        self.store.mark_checkpoint(2)
+        self.store.set_main(2, 3)
+
+        state = self.store.get_state()
+        self.assertEqual(
+            state["checkpoints"],
+            [
+                {"number": 1, "index": 1, "color": 0},
+                {"number": 2, "index": 2, "color": 1},
+            ],
+        )
+        self.assertEqual(self.store.restore_checkpoint(), 2)
+        state = self.store.get_state()
+        self.assertEqual(state["cells"][0]["main"], 1)
+        self.assertEqual(state["cells"][1]["main"], 2)
+        self.assertIsNone(state["cells"][2]["main"])
+        self.assertEqual([item["number"] for item in state["checkpoints"]], [1])
+
+        self.assertEqual(self.store.restore_checkpoint(), 1)
+        state = self.store.get_state()
+        self.assertEqual(state["cells"][0]["main"], 1)
+        self.assertIsNone(state["cells"][1]["main"])
+        self.assertFalse(self.store.get_state()["checkpoints"])
+
+    def test_new_edit_discards_checkpoints_on_the_abandoned_redo_branch(self):
+        self.store.start_solving()
+        self.store.set_main(0, 1)
+        self.store.mark_checkpoint(1)
+        self.store.set_main(1, 2)
+        self.store.mark_checkpoint(2)
+        self.store.undo()
+        self.store.set_main(2, 3)
+
+        checkpoints = self.store.get_state()["checkpoints"]
+        self.assertEqual(
+            checkpoints,
+            [{"number": 1, "index": 1, "color": 0}],
+        )
+
+    def test_checkpoint_colors_are_unique_for_seven_then_reused(self):
+        self.store.start_solving()
+        for index in range(8):
+            self.store.mark_checkpoint(index)
+
+        checkpoints = self.store.get_state()["checkpoints"]
+        self.assertEqual(
+            [checkpoint["color"] for checkpoint in checkpoints],
+            [0, 1, 2, 3, 4, 5, 6, 0],
+        )
+        self.assertEqual(
+            [checkpoint["number"] for checkpoint in checkpoints],
+            list(range(1, 9)),
+        )
+
+    def test_restoring_checkpoint_reuses_its_number_for_the_next_checkpoint(self):
+        self.store.start_solving()
+        self.store.mark_checkpoint(0)
+        self.store.mark_checkpoint(1)
+
+        self.assertEqual(self.store.restore_checkpoint(), 1)
+        self.store.mark_checkpoint(2)
+
+        self.assertEqual(
+            self.store.get_state()["checkpoints"],
+            [
+                {"number": 1, "index": 0, "color": 0},
+                {"number": 2, "index": 2, "color": 1},
+            ],
+        )
+
+    def test_discarding_redo_branch_renumbers_remaining_checkpoints(self):
+        self.store.start_solving()
+        self.store.mark_checkpoint(0)
+        self.store.set_main(0, 1)
+        self.store.mark_checkpoint(1)
+        self.store.undo()
+        self.store.mark_checkpoint(2)
+        self.store.set_main(3, 4)
+
+        self.assertEqual(
+            self.store.get_state()["checkpoints"],
+            [
+                {"number": 1, "index": 0, "color": 0},
+                {"number": 2, "index": 2, "color": 1},
+            ],
+        )
+        self.store.mark_checkpoint(4)
+        self.assertEqual(
+            [checkpoint["number"] for checkpoint in self.store.get_state()["checkpoints"]],
+            [1, 2, 3],
+        )
 
 
 class StateAnalysisTests(unittest.TestCase):

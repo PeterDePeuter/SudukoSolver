@@ -35,6 +35,11 @@ running application session.
   switches the candidate display to **Free numbers** so the result is visible.
 - Use the arrow keys to move the selected cell; movement stops at board edges.
 - Use `Backspace`/`Delete` or **Remove main number** to remove a solving number.
+- Select a cell and use **Mark checkpoint on selected cell** to bookmark the
+  current solving-edit position. **Restore checkpoint** rewinds main-number
+  edits to the newest checkpoint; restore again to reach earlier checkpoints.
+  Checkpoint restore does not change givens or free notes, and checkpoints are
+  kept only for the current application session.
 - Given numbers are entered in data-entry mode and become read-only in solving
   mode.
 - Use **Return to data entry** to clear the solve attempt or begin a new puzzle.
