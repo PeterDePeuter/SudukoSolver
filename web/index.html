@@ -66,6 +66,30 @@
               <option value="helpers">Helpers</option>
               <option value="free">Free numbers</option>
             </select>
+            <fieldset class="number-style-options">
+              <legend>Number appearance</legend>
+              <div class="number-style-row">
+                <label class="number-fill-toggle">
+                  <span>Fill givens</span>
+                  <input id="given-number-fill" class="toggle-switch" type="checkbox" role="switch" checked>
+                </label>
+                <div class="number-color-pickers" aria-label="Main-number colors">
+                  <input id="given-number-color" class="number-color-picker" type="color" value="#15191e" aria-label="Given-number outline color" title="Given-number outline color">
+                  <input id="entered-number-color" class="number-color-picker" type="color" value="#006400" aria-label="Entered-number color" title="Entered-number color">
+                </div>
+              </div>
+            </fieldset>
+            <fieldset id="helper-options" class="helper-options" hidden>
+              <legend>Helper behavior</legend>
+              <label class="helper-toggle">
+                <span>Show reason</span>
+                <input id="show-reason" class="toggle-switch" type="checkbox" role="switch" checked>
+              </label>
+              <label class="helper-toggle">
+                <span>Highlight reason</span>
+                <input id="highlight-reason" class="toggle-switch" type="checkbox" role="switch" checked>
+              </label>
+            </fieldset>
             <fieldset id="entry-mode" class="entry-mode">
               <legend>Mouse number-pad action</legend>
               <label><input type="radio" name="entry-action" value="main" checked> Main number</label>

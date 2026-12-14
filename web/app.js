@@ -8,6 +8,12 @@ const statusMessage = document.querySelector("#status-message");
 const numberPad = document.querySelector("#number-pad");
 const entryMode = document.querySelector("#entry-mode");
 const candidateDisplay = document.querySelector("#candidate-display");
+const givenNumberFill = document.querySelector("#given-number-fill");
+const givenNumberColor = document.querySelector("#given-number-color");
+const enteredNumberColor = document.querySelector("#entered-number-color");
+const helperOptions = document.querySelector("#helper-options");
+const showReasonToggle = document.querySelector("#show-reason");
+const highlightReasonToggle = document.querySelector("#highlight-reason");
 const startSolvingButton = document.querySelector("#start-solving");
 const returnToEntryButton = document.querySelector("#return-to-entry");
 const undoButton = document.querySelector("#undo");
@@ -27,6 +33,7 @@ const emptyHistory = document.querySelector("#empty-history");
 let state = null;
 let selectedIndex = null;
 let mutationQueue = Promise.resolve();
+let hoveredHelperCauseIndices = null;
 
 // Convert a zero-based cell index to the row/column label shown in the UI.
 function cellName(index) {
@@ -36,6 +43,22 @@ function cellName(index) {
 // Display an action or network error in the shared status area.
 function setStatus(message = "") {
   statusMessage.textContent = message;
+}
+
+// Apply the selected given-number fill and main-number colors to the board.
+function updateNumberStyles() {
+  boardElement.style.setProperty(
+    "--given-number-color",
+    givenNumberColor.value,
+  );
+  boardElement.style.setProperty(
+    "--given-number-fill",
+    givenNumberFill.checked ? givenNumberColor.value : "transparent",
+  );
+  boardElement.style.setProperty(
+    "--entered-number-color",
+    enteredNumberColor.value,
+  );
 }
 
 // Read the selected mouse number-pad action, defaulting to main-number entry.
@@ -82,6 +105,7 @@ function makeMiniGrid(
   className,
   blinkingNumbers = [],
   blinkingReasons = {},
+  showBlinkReasons = true,
 ) {
   const grid = document.createElement("span");
   grid.className = `mini-grid ${className}`;
@@ -92,18 +116,33 @@ function makeMiniGrid(
     item.textContent = numbers.includes(number) ? String(number) : "";
     if (blinkingNumbers.includes(number)) {
       item.classList.add("blink-candidate");
-      item.title = [
-        "Why this helper is blinking:",
-        ...(blinkingReasons[number] || []),
-      ].join("\n");
+      if (showBlinkReasons) {
+        item.title = [
+          "Why this helper is blinking:",
+          ...(blinkingReasons[number] || []),
+        ].join("\n");
+      }
     }
     grid.append(item);
   }
   return grid;
 }
 
+// Highlight the board cells whose main numbers explain a blinking helper.
+function highlightHelperCauses(indices) {
+  boardElement.querySelectorAll(".helper-cause").forEach((cell) => {
+    cell.classList.remove("helper-cause");
+  });
+  indices.forEach((index) => {
+    const causeCell = boardElement.children[index];
+    if (causeCell) causeCell.classList.add("helper-cause");
+  });
+}
+
 // Recreate the board from backend state, including selection and annotations.
 function renderBoard() {
+  hoveredHelperCauseIndices = null;
+  highlightHelperCauses([]);
   boardElement.replaceChildren();
   const checkpointByCell = new Map();
   state.checkpoints.forEach((checkpoint) => {
@@ -131,6 +170,22 @@ function renderBoard() {
       cell.blinking_helpers.length > 0
     ) {
       button.classList.add("has-blinking-helper");
+      const causeIndices = new Set();
+      cell.blinking_helpers.forEach((number) => {
+        (cell.blinking_helper_causes[number] || []).forEach((causeIndex) => {
+          causeIndices.add(causeIndex);
+        });
+      });
+      button.addEventListener("mouseenter", () => {
+        hoveredHelperCauseIndices = [...causeIndices];
+        if (highlightReasonToggle.checked) {
+          highlightHelperCauses(hoveredHelperCauseIndices);
+        }
+      });
+      button.addEventListener("mouseleave", () => {
+        hoveredHelperCauseIndices = null;
+        highlightHelperCauses([]);
+      });
     }
     button.addEventListener("click", () => {
       selectedIndex = index;
@@ -145,6 +200,7 @@ function renderBoard() {
             "helpers",
             cell.blinking_helpers,
             cell.blinking_helper_reasons,
+            showReasonToggle.checked,
           ),
         );
       } else if (candidateDisplay.value === "free") {
@@ -175,6 +231,7 @@ function render() {
   if (!state) return;
   const solving = state.mode === "solving";
   modeLabel.textContent = solving ? "Solving puzzle" : "Data entry";
+  helperOptions.hidden = !solving;
   startSolvingButton.hidden = solving;
   returnToEntryButton.hidden = !solving;
   entryMode.hidden = !solving;
@@ -291,6 +348,17 @@ document.querySelectorAll('input[name="entry-action"]').forEach((input) => {
 // Connect the main controls to their corresponding API actions.
 startSolvingButton.addEventListener("click", () => request("start_solving"));
 candidateDisplay.addEventListener("change", renderBoard);
+givenNumberFill.addEventListener("change", updateNumberStyles);
+givenNumberColor.addEventListener("input", updateNumberStyles);
+enteredNumberColor.addEventListener("input", updateNumberStyles);
+showReasonToggle.addEventListener("change", renderBoard);
+highlightReasonToggle.addEventListener("change", () => {
+  if (highlightReasonToggle.checked && hoveredHelperCauseIndices) {
+    highlightHelperCauses(hoveredHelperCauseIndices);
+  } else {
+    highlightHelperCauses([]);
+  }
+});
 returnToEntryButton.addEventListener("click", () => {
   clearDialog.hidden = false;
 });
@@ -398,6 +466,8 @@ document.addEventListener("keydown", (event) => {
     closeDialog(historyDialog);
   }
 });
+
+updateNumberStyles();
 
 // Fetch the persisted board before drawing the initial application view.
 async function initialize() {

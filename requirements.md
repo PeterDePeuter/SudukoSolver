@@ -78,8 +78,17 @@ Each cell may contain:
 ### 3.1 Main numbers
 
 - A main number is either a puzzle-given number or a solving number.
-- Display given numbers in black and solving numbers in dark green. Keep both
-  types bold.
+- Display given numbers using the selected given-number color for their outline
+  and, when filled, their interior. Display solving numbers in their selected
+  solid color. Keep both types bold so they remain visually distinct.
+- Provide a **Fill givens** switch that fills the given-number interior with the
+  selected given-number color when enabled and makes it transparent when
+  disabled. Default to fill enabled.
+- Provide two color chooser squares beside the fill switch. The given-number
+  chooser changes the outline color, and the entered-number chooser changes the
+  color of solving numbers. Default to black outlines and dark green entered
+  numbers.
+- Apply fill and color choices immediately while the user changes them.
 - In Helpers display, give solving numbers the same large font size as given
   numbers; in other displays, keep solving numbers smaller.
 - Make given numbers read-only during solving.
@@ -96,9 +105,23 @@ Each cell may contain:
 - If an empty cell has exactly one helper number, blink that digit, not the cell.
 - In a row, column, or 3-by-3 box, if a candidate digit appears in exactly one
   empty cell's helper numbers, blink that digit in that cell, not the cell.
-- Hovering over a blinking helper shows every reason it is blinking, including
-  when it is the only candidate in its cell or the only possible location in a
-  row, column, or 3-by-3 box.
+- When **Show reason** is enabled, hovering over a blinking helper shows every
+  reason it is blinking, including when it is the only candidate in its cell or
+  the only possible location in a row, column, or 3-by-3 box.
+- Provide separate **Show reason** and **Highlight reason** switches while
+  solving. Both are enabled by default to preserve the existing helper behavior.
+- **Show reason** controls whether hovering over a blinking helper displays its
+  textual explanation.
+- **Highlight reason** independently controls whether hovering over a green cell
+  highlights the main-number cells causing its blinking helper digits to be
+  unique.
+- When **Highlight reason** is enabled, hovering over a green cell highlights
+  the main-number cells causing its blinking helper digits to be unique. For a
+  single-candidate cell, highlight peers that eliminate its other candidates;
+  for a unique position in a row, column, or box, highlight same-digit blockers
+  that prevent other empty cells in that unit from using the digit.
+- When enabled, remove the cause highlights when the pointer leaves the green
+  cell.
 - When a cell has one or more blinking helper digits, color the entire cell
   background light green.
 - Continue calculating helpers after conflicts instead of stopping at a

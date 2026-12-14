@@ -54,11 +54,14 @@ behavior.
   rejecting or removing conflicting input.
 - Determine every reason a helper digit blinks: a cell has only one candidate,
   or a candidate is the only possible location in a row, column, or box.
+- For each blinking helper, return the zero-based indexes of main-number cells
+  that cause it to be unique, including candidate blockers for single-candidate
+  cells and same-digit blockers for unique unit positions.
 - Return candidate lists, blinking digits and their reasons, conflict flags,
   undo/redo availability, and checkpoint information as state for the frontend.
 - Include each cell's main number, given status, free numbers, helpers,
-  blinking helpers, blinking-helper reasons, and conflict status in the
-  returned board state.
+  blinking helpers, blinking-helper reasons and cause-cell indexes, and
+  conflict status in the returned board state.
 
 ### 2.3 Editing, undo, and checkpoints
 
@@ -96,11 +99,22 @@ behavior.
 - Use `initialize` to load initial state, `render` to synchronize controls, and
   `renderBoard` to draw the cells from backend data.
 - Render the 9-by-9 board and all 81 cells from the state returned by Python.
-- Render given and solving main numbers with the correct mode-specific size,
-  alignment, and distinct color.
+- Render given main numbers with the selected color for their outline and,
+  when fill is enabled, their interior; render solving numbers in their
+  selected solid color. Preserve mode-specific size, alignment, and bold weight.
+- Provide a frontend **Fill givens** switch and given/entered number color
+  inputs. Apply the given color to the outline and, when enabled, the interior;
+  otherwise use a transparent interior. Apply the entered color to solving
+  number text and update the board immediately when these controls change.
 - Render only the selected candidate type in empty cells.
 - Render blinking helper digits and expose their backend-provided reasons on
   hover.
+- Provide independent **Show reason** and **Highlight reason** switches,
+  enabled by default and managed entirely in the frontend.
+- When **Show reason** is enabled, show the backend-provided explanation when a
+  blinking helper digit is hovered; otherwise omit its tooltip text.
+- When **Highlight reason** is enabled, hovering a green helper cell highlights
+  the corresponding backend cause-cell indexes and clears them when hover ends.
 - Render conflict indication, selected-cell state, checkpoint borders, mode
   labels, undo/redo availability, checkpoint status, and history dialogs from
   backend state.

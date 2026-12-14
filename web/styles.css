@@ -1,5 +1,8 @@
 :root {
   color-scheme: light;
+  --given-number-color: #15191e;
+  --given-number-fill: #15191e;
+  --entered-number-color: #006400;
   font-family: "Segoe UI", Arial, sans-serif;
   color: #17212b;
   background: #edf1f4;
@@ -84,6 +87,13 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .cell.has-blinking-helper,
 .cell.has-blinking-helper:hover,
 .cell.selected.has-blinking-helper { background-color: #e3f3df; }
+/* Use an amber inset frame to distinguish cells causing a blink. */
+.cell.helper-cause,
+.cell.helper-cause:hover,
+.cell.selected.helper-cause {
+  background-color: #fff0c2;
+  box-shadow: inset 0 0 0 3px #e6a000;
+}
 .cell:focus-visible { outline: 2px solid #176ea8; outline-offset: -4px; z-index: 2; }
 .cell.conflict .main-number { animation: conflict-blink 1s steps(2, start) infinite; color: #ba2525; }
 
@@ -123,8 +133,12 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
   font-size: clamp(36px, 7vh, 64px);
   font-weight: 600;
 }
-.main-number.given { color: #15191e; }
-.main-number.user-number { color: #006400; font-weight: 600; }
+.main-number.given {
+  color: var(--given-number-color);
+  -webkit-text-fill-color: var(--given-number-fill);
+  -webkit-text-stroke: 1.5px var(--given-number-color);
+}
+.main-number.user-number { color: var(--entered-number-color); font-weight: 600; }
 
 /* Candidate grids occupy empty-cell space; blinking digits remain hoverable. */
 .mini-grid {
@@ -168,6 +182,24 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .checkpoint-controls { display: grid; gap: 8px; margin-top: 11px; }
 .candidate-toggle { display: block; margin: 0 0 6px; color: #354757; font-size: 13px; }
 .candidate-display { width: 100%; height: 36px; margin: 0 0 14px; padding: 0 9px; border: 1px solid #cbd5de; border-radius: 6px; background: #fff; color: #283b4b; font: inherit; font-size: 13px; }
+.number-style-options { margin: 0 0 14px; padding: 8px 10px 10px; border: 1px solid #e1e6ea; border-radius: 6px; }
+.number-style-options legend { padding: 0 4px; color: #566473; font-size: 12px; }
+.number-style-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.number-fill-toggle { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; color: #354757; font-size: 13px; cursor: pointer; }
+.number-color-pickers { display: flex; align-items: center; gap: 6px; }
+.number-color-picker { width: 28px; height: 28px; padding: 2px; border: 1px solid #cbd5de; border-radius: 5px; background: #fff; cursor: pointer; }
+.number-color-picker::-webkit-color-swatch-wrapper { padding: 0; }
+.number-color-picker::-webkit-color-swatch,
+.number-color-picker::-moz-color-swatch { border: 1px solid #7d8994; border-radius: 2px; }
+.helper-options { display: grid; gap: 9px; margin: 0 0 14px; padding: 10px; border: 1px solid #e1e6ea; border-radius: 6px; }
+.helper-options[hidden] { display: none; }
+.helper-options legend { padding: 0 4px; color: #566473; font-size: 12px; }
+.helper-toggle { display: flex; align-items: center; justify-content: space-between; color: #354757; font-size: 13px; cursor: pointer; }
+.toggle-switch { appearance: none; position: relative; width: 36px; height: 21px; flex: 0 0 36px; margin: 0; border: 0; border-radius: 12px; background: #9aa8b4; cursor: pointer; transition: background-color 140ms ease; }
+.toggle-switch::before { position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; content: ""; transition: transform 140ms ease; }
+.toggle-switch:checked { background: #176ea8; }
+.toggle-switch:checked::before { transform: translateX(15px); }
+.toggle-switch:focus-visible { outline: 2px solid #176ea8; outline-offset: 2px; }
 .entry-mode { display: flex; gap: 14px; margin: 0 0 12px; padding: 0; border: 0; font-size: 13px; }
 .entry-mode legend { margin-bottom: 7px; color: #566473; font-size: 12px; }
 .entry-mode label { display: flex; align-items: center; gap: 5px; }

@@ -81,7 +81,7 @@ def peer_indices(index: int) -> set[int]:
 
 
 def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
-    """Derive helper candidates, blink reasons, and conflicts without mutating state."""
+    """Derive helper candidates, blink reasons, causes, and conflicts."""
     cells = copy.deepcopy(state["cells"])
     conflicts: set[int] = set()
 
@@ -131,6 +131,9 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
     blinking_helper_reasons: list[dict[int, list[str]]] = [
         {} for _ in range(CELL_COUNT)
     ]
+    blinking_helper_causes: list[dict[int, set[int]]] = [
+        {} for _ in range(CELL_COUNT)
+    ]
     # Candidates are the digits not already present among a cell's peers.
     for index, cell in enumerate(cells):
         helpers = []
@@ -146,6 +149,13 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
                 blinking_helpers[index].add(number)
                 blinking_helper_reasons[index].setdefault(number, []).append(
                     "Only candidate in this cell."
+                )
+                # Other digits in peer cells eliminate every alternative here.
+                blinking_helper_causes[index].setdefault(number, set()).update(
+                    peer
+                    for peer in peer_indices(index)
+                    if cells[peer]["main"] is not None
+                    and cells[peer]["main"] != number
                 )
         cell["helpers"] = helpers
         cell["conflict"] = index in conflicts
@@ -165,10 +175,31 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
                     reasons = blinking_helper_reasons[index].setdefault(number, [])
                     if reason not in reasons:
                         reasons.append(reason)
+                    blockers = blinking_helper_causes[index].setdefault(
+                        number, set()
+                    )
+                    # Same-digit peers eliminate this candidate from other cells
+                    # in the unit, leaving this cell as its only location.
+                    for other_index in unit:
+                        if (
+                            other_index == index
+                            or cells[other_index]["main"] is not None
+                            or number in cells[other_index]["helpers"]
+                        ):
+                            continue
+                        blockers.update(
+                            peer
+                            for peer in peer_indices(other_index)
+                            if cells[peer]["main"] == number
+                        )
 
     for index, cell in enumerate(cells):
         cell["blinking_helpers"] = sorted(blinking_helpers[index])
         cell["blinking_helper_reasons"] = blinking_helper_reasons[index]
+        cell["blinking_helper_causes"] = {
+            number: sorted(causes)
+            for number, causes in blinking_helper_causes[index].items()
+        }
 
     return {
         "mode": state["mode"],
