@@ -68,7 +68,7 @@
                 <option value="hidden">Hidden</option>
                 <option value="helpers">Helpers</option>
                 <option value="hints_only">Hints only</option>
-                <option value="hints_helpers">Hints &amp; Helpers</option>
+                <option value="hints_helpers">Hints &amp; Free Numbers</option>
                 <option value="free">Free numbers</option>
               </select>
             </div>
@@ -102,9 +102,10 @@
               <label><input type="radio" name="entry-action" value="free"> Free number</label>
             </fieldset>
             <div id="number-pad" class="number-pad" aria-label="Number pad"></div>
-            <div class="button-row">
+            <div class="button-row number-edit-row">
               <button id="remove-main" class="button secondary" type="button">Remove main number</button>
               <button id="clear-cell-free" class="button secondary" type="button">Clear cell free numbers</button>
+              <button id="show-helper" class="button secondary" type="button" disabled>Show helper for cell</button>
             </div>
             <button id="clear-all-free" class="button text-button" type="button">Clear all free numbers</button>
           </section>

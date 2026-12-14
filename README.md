@@ -33,8 +33,14 @@ running application session.
 - Candidate notes are hidden by default. Choose **Helpers**, **Free numbers**,
   or a hints display from the **Display** dropdown while solving.
 - **Hints only** shows blinking-helper backgrounds without candidate digits and
-  keeps the same layout as **Helpers**. **Hints & Helpers** also hides computed
-  helper digits, but shows your free-number notes over those hint backgrounds.
+  keeps the same layout as **Helpers**. **Hints & Free Numbers** also hides
+  computed helper digits, but shows your free-number notes over those hint
+  backgrounds.
+- Right-click and hold a cell with helpers to reveal all its candidates,
+  including blinking ones; release to restore the previous display. Right-click
+  anywhere on the board suppresses the browser context menu.
+- Use **Show helper for cell** to reveal candidates in the selected cell while
+  the button is held; release to restore its previous display.
 - In **Free numbers** display, notes can appear beneath a given or entered main
   number. Candidate digits use a bold 3-by-3 layout.
 - Hover over a blinking helper to see why it is blinking. Hover over its green
@@ -43,9 +49,9 @@ running application session.
 - Use the **Show reason** and **Highlight reason** switches to enable or disable
   the explanation tooltip and cause-cell highlighting independently. Both are
   enabled by default and are switched off for either hints display.
-- In **Helpers** display, givens and solving numbers share the same large,
-  centered size. The given-number color controls their outline and optional
-  fill; solving numbers use their selected solid color.
+- In **Hidden** and **Helpers** displays, givens and solving numbers share the
+  same large, centered size. The given-number color controls their outline and
+  optional fill; solving numbers use their selected solid color.
 - Use **Fill** to fill the given-number interior with its chosen color or make it
   transparent. The adjacent color squares choose the given outline/fill and
   entered-number colors. These appearance settings are saved in a browser
@@ -53,7 +59,7 @@ running application session.
 - In solving mode, choose **Free number** as the entry action to make keyboard
   digits and the number pad toggle free numbers. `Shift` + `1`–`9` also toggles a
   free number. Entry switches the display to **Free numbers**, except in
-  **Hints & Helpers**, where notes appear over the hint backgrounds.
+  **Hints & Free Numbers**, where notes appear over the hint backgrounds.
 - Press Space to enter the selected cell's single blinking helper. **Solve
   one** fills the topmost, then leftmost, unambiguous blinking cell.
 - Use the arrow keys to move the selected cell; movement stops at board edges.

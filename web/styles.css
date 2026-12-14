@@ -234,6 +234,8 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .number-button:hover:not(:disabled) { border-color: #3982b7; background: #eaf5fc; }
 button:disabled { opacity: 0.48; cursor: not-allowed; }
 .button-row { display: flex; gap: 8px; margin-top: 12px; }
+.number-edit-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.number-edit-row .button { min-width: 0; padding: 8px 5px; line-height: 1.15; }
 .button {
   min-height: 38px;
   padding: 8px 12px;

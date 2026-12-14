@@ -24,6 +24,7 @@ const restoreCheckpointButton = document.querySelector("#restore-checkpoint");
 const checkpointStatus = document.querySelector("#checkpoint-status");
 const clearCellFreeButton = document.querySelector("#clear-cell-free");
 const clearAllFreeButton = document.querySelector("#clear-all-free");
+const showHelperButton = document.querySelector("#show-helper");
 const removeMainButton = document.querySelector("#remove-main");
 const clearDialog = document.querySelector("#clear-dialog");
 const historyDialog = document.querySelector("#history-dialog");
@@ -38,6 +39,7 @@ let state = null;
 let selectedIndex = null;
 let mutationQueue = Promise.resolve();
 let hoveredHelperCauseIndices = null;
+let temporaryHelperReveal = null;
 
 // Convert a zero-based cell index to the row/column label shown in the UI.
 function cellName(index) {
@@ -128,7 +130,7 @@ function usesHintsDisplay() {
   return ["hints_only", "hints_helpers"].includes(candidateDisplay.value);
 }
 
-// Make new free numbers visible without leaving Hints & Helpers mode.
+// Make new free numbers visible without leaving Hints & Free Numbers mode.
 function showFreeCandidates() {
   if (candidateDisplay.value === "hints_helpers") return;
   if (candidateDisplay.value !== "free") {
@@ -202,8 +204,44 @@ function highlightHelperCauses(indices) {
   });
 }
 
+// Restore the exact cell content saved before a temporary helper reveal.
+function restoreTemporaryHelperReveal() {
+  if (!temporaryHelperReveal) return;
+  const { cellElement, originalChildren } = temporaryHelperReveal;
+  if (cellElement.isConnected) cellElement.replaceChildren(...originalChildren);
+  temporaryHelperReveal = null;
+}
+
+// Temporarily show all calculated helpers in the requested board cell.
+function revealHelperCandidates(cellElement, cell) {
+  if (!cell.helpers.length) return;
+  restoreTemporaryHelperReveal();
+  temporaryHelperReveal = {
+    cellElement,
+    originalChildren: [...cellElement.childNodes],
+  };
+  cellElement.replaceChildren(
+    makeMiniGrid(
+      cell.helpers,
+      "helpers",
+      cell.blinking_helpers,
+      cell.blinking_helper_reasons,
+      showReasonToggle.checked,
+    ),
+  );
+}
+
+// Reveal the selected cell's helpers for the duration of a button press.
+function revealSelectedCellHelpers() {
+  if (!state || selectedIndex === null) return;
+  const cell = state.cells[selectedIndex];
+  const cellElement = boardElement.children[selectedIndex];
+  if (cellElement) revealHelperCandidates(cellElement, cell);
+}
+
 // Recreate the board from backend state, including selection and annotations.
 function renderBoard() {
+  restoreTemporaryHelperReveal();
   hoveredHelperCauseIndices = null;
   highlightHelperCauses([]);
   boardElement.replaceChildren();
@@ -279,11 +317,11 @@ function renderBoard() {
         state.mode === "solving" &&
         ["free", "hints_helpers"].includes(candidateDisplay.value) &&
         cell.free.length > 0;
-      // Helper-layout modes give solving numbers the same full-cell size as givens.
+      // Hidden and helper-layout modes give solving numbers the same full-cell size as givens.
       const helperModeClass =
         !cell.given &&
         state.mode === "solving" &&
-        usesHelperLayout() &&
+        (usesHelperLayout() || candidateDisplay.value === "hidden") &&
         !showFreeNumbers
           ? " helper-mode"
           : "";
@@ -360,6 +398,8 @@ function render() {
   const canEditSelected = solving && selectedCell && !selectedCell.given;
   removeMainButton.disabled = !canEditSelected || selectedCell.main === null;
   clearCellFreeButton.disabled = !solving || selectedIndex === null;
+  showHelperButton.disabled =
+    !solving || !selectedCell || selectedCell.helpers.length === 0;
   syncNumberPadAvailability();
   renderBoard();
 }
@@ -465,6 +505,21 @@ for (let number = 1; number <= 9; number += 1) {
   numberPad.append(button);
 }
 
+// Suppress the browser menu throughout the board; only candidate cells reveal.
+boardElement.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+});
+boardElement.addEventListener("pointerdown", (event) => {
+  if (event.button !== 2) return;
+  event.preventDefault();
+  const cellElement =
+    event.target instanceof Element ? event.target.closest(".cell") : null;
+  if (!cellElement || !boardElement.contains(cellElement)) return;
+  const index = Array.prototype.indexOf.call(boardElement.children, cellElement);
+  const cell = state?.cells[index];
+  if (cell) revealHelperCandidates(cellElement, cell);
+});
+
 // Keep free-number entry and its visible candidate display in sync.
 document.querySelectorAll('input[name="entry-action"]').forEach((input) => {
   input.addEventListener("change", () => {
@@ -517,6 +572,20 @@ removeMainButton.addEventListener("click", () => {
 clearCellFreeButton.addEventListener("click", () => {
   if (selectedIndex !== null) request("clear_free", { index: selectedIndex });
 });
+showHelperButton.addEventListener("pointerdown", (event) => {
+  if (event.button === 0) revealSelectedCellHelpers();
+});
+showHelperButton.addEventListener("keydown", (event) => {
+  if (event.repeat || (event.code !== "Space" && event.key !== "Enter")) return;
+  event.preventDefault();
+  revealSelectedCellHelpers();
+});
+showHelperButton.addEventListener("keyup", (event) => {
+  if (event.code === "Space" || event.key === "Enter") {
+    restoreTemporaryHelperReveal();
+  }
+});
+showHelperButton.addEventListener("blur", restoreTemporaryHelperReveal);
 clearAllFreeButton.addEventListener("click", () => request("clear_all_free"));
 document.querySelector("#history-button").addEventListener("click", showHistory);
 
@@ -533,6 +602,10 @@ document.querySelectorAll(".dialog-backdrop").forEach((backdrop) => {
     if (event.target === backdrop) closeDialog(backdrop);
   });
 });
+
+document.addEventListener("pointerup", restoreTemporaryHelperReveal);
+document.addEventListener("pointercancel", restoreTemporaryHelperReveal);
+window.addEventListener("blur", restoreTemporaryHelperReveal);
 
 // Handle arrow-key navigation, digit entry, deletion, and modal dismissal.
 document.addEventListener("keydown", (event) => {

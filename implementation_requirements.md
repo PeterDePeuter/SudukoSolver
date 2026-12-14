@@ -106,22 +106,35 @@ behavior.
 - Use `initialize` to load initial state, `render` to synchronize controls, and
   `renderBoard` to draw the cells from backend data.
 - Render the 9-by-9 board and all 81 cells from the state returned by Python.
+- In Hidden and Helpers displays, center entered solving numbers in the full
+  cell using the same large font size as given numbers.
 - Put the **Display** label to the left of its dropdown on the same line, and
-  provide Hidden, Helpers, Hints only, Hints & Helpers, and Free numbers choices
-  in that order.
+  provide Hidden, Helpers, Hints only, Hints & Free Numbers, and Free numbers
+  choices in that order.
 - In Hints only mode, render the green background for blinking-helper cells
   without rendering candidate digits. Preserve the Helpers mini-grid and main
   number layout.
-- In Hints & Helpers mode, hide calculated helper digits, show blinking-helper
-  backgrounds, and render user-entered free numbers over those backgrounds.
-  Keep this display selected when a free number is entered.
+- In Hints & Free Numbers mode, hide calculated helper digits, show
+  blinking-helper backgrounds, and render user-entered free numbers over those
+  backgrounds. Keep this display selected when a free number is entered.
 - When either hints display is selected, uncheck and disable both reason
   switches.
 - In Hints only, retain the helper candidate-grid spacing without rendering any
-  helper digits. In Hints & Helpers, render only user-entered free numbers in
-  that grid while preserving blinking-helper backgrounds.
-- In Free numbers and Hints & Helpers modes, render free notes alongside any
-  main number; split the cell between the main number and free-number grid.
+  helper digits. In Hints & Free Numbers, render only user-entered free numbers
+  in that grid while preserving blinking-helper backgrounds.
+- Suppress context menus across the entire Sudoku board. On right-button press
+  over a cell with calculated candidates, temporarily render all of them,
+  preserving blink styling even when the selected display hides them. Do
+  nothing when the cell has no helpers. On pointer release/cancel or window
+  blur, restore the original child elements without sending an API action or
+  changing display or reason-switch settings.
+- Provide a **Show helper for cell** button to the right of the selected-cell
+  number controls. Enable it only when the selected cell has helpers; while
+  pressed, reveal them with the same temporary renderer as right-click and
+  restore the original child elements on release. Support pointer and keyboard
+  press/release, and restore on blur.
+- In Free numbers and Hints & Free Numbers modes, render free notes alongside
+  any main number; split the cell between the main number and free-number grid.
 - Render given main numbers with the selected color for their outline and,
   when fill is enabled, their interior; render solving numbers in their
   selected solid color. Preserve mode-specific size, alignment, and bold weight.
@@ -158,7 +171,7 @@ behavior.
 - Route keyboard digits according to the selected Number entry action. Allow
   free-number keyboard entry, including Shift-plus-digit, to toggle notes in
   occupied cells and givens without changing their main numbers.
-- Make free-number notes visible after keyboard entry. Keep Hints & Helpers
+- Make free-number notes visible after keyboard entry. Keep Hints & Free Numbers
   selected and preserve its hint backgrounds when notes are entered.
 - Allow digit key events while a Number entry action radio has focus; leave its
   arrow-key and Space-key interactions to the radio control.
