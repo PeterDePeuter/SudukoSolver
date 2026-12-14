@@ -37,6 +37,7 @@ button { font: inherit; }
 h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .mode-label { margin: 5px 0 0; color: #566473; font-size: 14px; }
 .top-actions { display: flex; align-items: center; gap: 10px; }
+.github-link { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
 
 /* Keep workflow controls, the board, and cell-entry controls in separate columns. */
 .workspace {
@@ -133,6 +134,12 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
   font-size: clamp(36px, 7vh, 64px);
   font-weight: 600;
 }
+.main-number.split-cell {
+  top: 2px;
+  height: 38%;
+  align-items: flex-start;
+  font-size: clamp(20px, 3.1vh, 32px);
+}
 .main-number.given {
   color: var(--given-number-color);
   -webkit-text-fill-color: var(--given-number-fill);
@@ -180,8 +187,10 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .control-section h2 { margin: 0 0 12px; font-size: 16px; }
 .selection-label { min-height: 20px; margin: -4px 0 12px; color: #566473; font-size: 13px; }
 .checkpoint-controls { display: grid; gap: 8px; margin-top: 11px; }
-.candidate-toggle { display: block; margin: 0 0 6px; color: #354757; font-size: 13px; }
-.candidate-display { width: 100%; height: 36px; margin: 0 0 14px; padding: 0 9px; border: 1px solid #cbd5de; border-radius: 6px; background: #fff; color: #283b4b; font: inherit; font-size: 13px; }
+.solve-one { width: 100%; margin-top: 8px; }
+.candidate-display-row { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.candidate-toggle { color: #354757; font-size: 13px; white-space: nowrap; }
+.candidate-display { width: auto; min-width: 0; height: 36px; flex: 1; margin: 0; padding: 0 9px; border: 1px solid #cbd5de; border-radius: 6px; background: #fff; color: #283b4b; font: inherit; font-size: 13px; }
 .number-style-options { margin: 0 0 14px; padding: 8px 10px 10px; border: 1px solid #e1e6ea; border-radius: 6px; }
 .number-style-options legend { padding: 0 4px; color: #566473; font-size: 12px; }
 .number-style-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -199,6 +208,7 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
 .toggle-switch::before { position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; content: ""; transition: transform 140ms ease; }
 .toggle-switch:checked { background: #176ea8; }
 .toggle-switch:checked::before { transform: translateX(15px); }
+.toggle-switch:disabled { cursor: not-allowed; opacity: 0.65; }
 .toggle-switch:focus-visible { outline: 2px solid #176ea8; outline-offset: 2px; }
 .entry-mode { display: flex; gap: 14px; margin: 0 0 12px; padding: 0; border: 0; font-size: 13px; }
 .entry-mode legend { margin-bottom: 7px; color: #566473; font-size: 12px; }

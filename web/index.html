@@ -16,6 +16,7 @@
           <p id="mode-label" class="mode-label">Loading puzzle…</p>
         </div>
         <div class="top-actions">
+          <a class="button secondary github-link" href="https://github.com/PeterDePeuter/SudukoSolver" target="_blank" rel="noopener noreferrer">Sudoku Helper on GitHub</a>
           <button id="history-button" class="button secondary" type="button">Puzzle history</button>
           <button id="start-solving" class="button primary" type="button" hidden>Start solving</button>
         </div>
@@ -47,6 +48,7 @@
             <h2>Start over</h2>
             <p class="hint">Return to data entry to replay this puzzle or enter a new one.</p>
             <button id="return-to-entry" class="button danger" type="button" hidden>Return to data entry…</button>
+            <button id="solve-one" class="button primary solve-one" type="button" hidden>Solve one</button>
           </section>
         </aside>
 
@@ -55,22 +57,26 @@
           <div id="board" class="board" role="grid" aria-label="Sudoku grid"></div>
         </section>
 
-        <!-- Selection, candidate display, and number-entry controls stay on the right. -->
+        <!-- Selection, display, and number-entry controls stay on the right. -->
         <aside class="controls" aria-label="Puzzle controls">
           <section class="control-section">
             <h2>Selected cell</h2>
             <p id="selection-label" class="selection-label">Select a cell on the board</p>
-            <label class="candidate-toggle" for="candidate-display">Candidate display</label>
-            <select id="candidate-display" class="candidate-display">
-              <option value="hidden">Hidden</option>
-              <option value="helpers">Helpers</option>
-              <option value="free">Free numbers</option>
-            </select>
+            <div class="candidate-display-row">
+              <label class="candidate-toggle" for="candidate-display">Display</label>
+              <select id="candidate-display" class="candidate-display">
+                <option value="hidden">Hidden</option>
+                <option value="helpers">Helpers</option>
+                <option value="hints_only">Hints only</option>
+                <option value="hints_helpers">Hints &amp; Helpers</option>
+                <option value="free">Free numbers</option>
+              </select>
+            </div>
             <fieldset class="number-style-options">
               <legend>Number appearance</legend>
               <div class="number-style-row">
                 <label class="number-fill-toggle">
-                  <span>Fill givens</span>
+                  <span>Fill</span>
                   <input id="given-number-fill" class="toggle-switch" type="checkbox" role="switch" checked>
                 </label>
                 <div class="number-color-pickers" aria-label="Main-number colors">
@@ -91,7 +97,7 @@
               </label>
             </fieldset>
             <fieldset id="entry-mode" class="entry-mode">
-              <legend>Mouse number-pad action</legend>
+              <legend>Number entry action</legend>
               <label><input type="radio" name="entry-action" value="main" checked> Main number</label>
               <label><input type="radio" name="entry-action" value="free"> Free number</label>
             </fieldset>

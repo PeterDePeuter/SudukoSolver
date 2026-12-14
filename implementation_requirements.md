@@ -19,6 +19,9 @@ behavior.
   and appearance in `web/styles.css`.
 - Keep the frontend responsible for rendering backend state and translating
   user actions into backend requests.
+- Implement the header's **Sudoku Helper on GitHub** link in the frontend HTML
+  and style it with the other header actions. It must open
+  `https://github.com/PeterDePeuter/SudukoSolver`.
 
 ## 2. Python backend
 
@@ -103,13 +106,32 @@ behavior.
 - Use `initialize` to load initial state, `render` to synchronize controls, and
   `renderBoard` to draw the cells from backend data.
 - Render the 9-by-9 board and all 81 cells from the state returned by Python.
+- Put the **Display** label to the left of its dropdown on the same line, and
+  provide Hidden, Helpers, Hints only, Hints & Helpers, and Free numbers choices
+  in that order.
+- In Hints only mode, render the green background for blinking-helper cells
+  without rendering candidate digits. Preserve the Helpers mini-grid and main
+  number layout.
+- In Hints & Helpers mode, hide calculated helper digits, show blinking-helper
+  backgrounds, and render user-entered free numbers over those backgrounds.
+  Keep this display selected when a free number is entered.
+- When either hints display is selected, uncheck and disable both reason
+  switches.
+- In Hints only, retain the helper candidate-grid spacing without rendering any
+  helper digits. In Hints & Helpers, render only user-entered free numbers in
+  that grid while preserving blinking-helper backgrounds.
+- In Free numbers and Hints & Helpers modes, render free notes alongside any
+  main number; split the cell between the main number and free-number grid.
 - Render given main numbers with the selected color for their outline and,
   when fill is enabled, their interior; render solving numbers in their
   selected solid color. Preserve mode-specific size, alignment, and bold weight.
-- Provide a frontend **Fill givens** switch and given/entered number color
+- Provide a frontend **Fill** switch and given/entered number color
   inputs. Apply the given color to the outline and, when enabled, the interior;
   otherwise use a transparent interior. Apply the entered color to solving
   number text and update the board immediately when these controls change.
+- Persist the fill choice and both colors in a browser cookie from JavaScript,
+  and restore them before the initial board render. Keep these display
+  preferences client-side rather than adding them to puzzle persistence.
 - Render only the selected candidate type in empty cells.
 - Render blinking helper digits and expose their backend-provided reasons on
   hover.
@@ -133,6 +155,18 @@ behavior.
 
 - Use `request` to serialize and send mutations, and `selectedNumber` to route
   mouse number-pad entry according to the selected entry mode.
+- Route keyboard digits according to the selected Number entry action. Allow
+  free-number keyboard entry, including Shift-plus-digit, to toggle notes in
+  occupied cells and givens without changing their main numbers.
+- Make free-number notes visible after keyboard entry. Keep Hints & Helpers
+  selected and preserve its hint backgrounds when notes are entered.
+- Allow digit key events while a Number entry action radio has focus; leave its
+  arrow-key and Space-key interactions to the radio control.
+- On Space, enter a selected cell's helper only when exactly one digit blinks;
+  otherwise show an explanatory message when multiple digits blink.
+- Show **Solve one** only when a blinking helper exists. Choose the topmost,
+  then leftmost blinking cell and enter its digit only when unambiguous;
+  otherwise report the ambiguity without changing the board.
 - Maintain the currently selected cell in the browser and move selection and
   focus with mouse clicks and arrow keys without wrapping at board edges.
 - Provide mouse and keyboard entry for main numbers and free numbers, following

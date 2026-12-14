@@ -19,6 +19,9 @@ a different port or persistence file:
 python app.py --port 8080 --data C:\Users\you\sudoku-data.json
 ```
 
+The application header includes a **Sudoku Helper on GitHub** link to the
+[project repository](https://github.com/PeterDePeuter/SudukoSolver).
+
 The active puzzle and puzzle history are saved to `.sudoku_data.json` beside
 `app.py` by default. Undo and redo stacks intentionally exist only in the
 running application session.
@@ -27,24 +30,32 @@ running application session.
 
 - Select a cell, then use the on-screen number pad or press `1`–`9` to enter a
   main number.
-- Candidate notes are hidden by default. Choose **Helpers** or **Free numbers**
-  in the candidate display control to show that type of note in empty cells
-  while solving. Only one type is shown at a time; candidate digits are bold.
+- Candidate notes are hidden by default. Choose **Helpers**, **Free numbers**,
+  or a hints display from the **Display** dropdown while solving.
+- **Hints only** shows blinking-helper backgrounds without candidate digits and
+  keeps the same layout as **Helpers**. **Hints & Helpers** also hides computed
+  helper digits, but shows your free-number notes over those hint backgrounds.
+- In **Free numbers** display, notes can appear beneath a given or entered main
+  number. Candidate digits use a bold 3-by-3 layout.
 - Hover over a blinking helper to see why it is blinking. Hover over its green
   cell to highlight the numbers causing it. If multiple Sudoku rules make it
   blink, all reasons and their cause cells are shown.
 - Use the **Show reason** and **Highlight reason** switches to enable or disable
   the explanation tooltip and cause-cell highlighting independently. Both are
-  enabled by default.
+  enabled by default and are switched off for either hints display.
 - In **Helpers** display, givens and solving numbers share the same large,
   centered size. The given-number color controls their outline and optional
   fill; solving numbers use their selected solid color.
-- Use **Fill givens** to fill the given-number interior with its chosen color or
-  make it transparent. The adjacent color squares choose the given outline/fill
-  and entered-number colors.
-- In solving mode, choose **Free number** on the number pad or press
-  `Shift` + `1`–`9` to toggle a free number. Free-number entry automatically
-  switches the candidate display to **Free numbers** so the result is visible.
+- Use **Fill** to fill the given-number interior with its chosen color or make it
+  transparent. The adjacent color squares choose the given outline/fill and
+  entered-number colors. These appearance settings are saved in a browser
+  cookie and restored on the next visit.
+- In solving mode, choose **Free number** as the entry action to make keyboard
+  digits and the number pad toggle free numbers. `Shift` + `1`–`9` also toggles a
+  free number. Entry switches the display to **Free numbers**, except in
+  **Hints & Helpers**, where notes appear over the hint backgrounds.
+- Press Space to enter the selected cell's single blinking helper. **Solve
+  one** fills the topmost, then leftmost, unambiguous blinking cell.
 - Use the arrow keys to move the selected cell; movement stops at board edges.
 - Use `Backspace`/`Delete` or **Remove main number** to remove a solving number.
 - Select a cell and use **Mark checkpoint on selected cell** to bookmark the

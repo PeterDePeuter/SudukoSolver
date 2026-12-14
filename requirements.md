@@ -22,6 +22,8 @@ The allocation of behavior between backend and frontend is specified in
 
 - Place the application title and current mode at the upper left.
 - Place puzzle history and the data-entry-to-solving action at the upper right.
+- Place a **Sudoku Helper on GitHub** button in the header that opens
+  `https://github.com/PeterDePeuter/SudukoSolver`.
 - Use a three-column workspace in one horizontal row:
   - Place edit history, checkpoints, and start-over controls in the left column,
     in that order.
@@ -56,24 +58,38 @@ Each cell may contain:
 
 | Content | Meaning | Area |
 | --- | --- | --- |
-| Main number | The number occupying the cell | Full cell for givens; full cell in Helpers mode, top area otherwise |
+| Main number | The number occupying the cell | Full cell for givens or Helpers display; top area when shown with free numbers |
 | Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area in an empty cell |
-| Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area in an empty cell |
+| Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area in an empty cell or below a main number |
 - Center given numbers vertically and horizontally and let them use the full
-  cell.
+  cell unless free numbers are also shown in that cell.
 - In Helpers display, center solving numbers in the full cell and use the same
   large font size as given numbers.
 - In Hidden and Free numbers displays, position solving numbers at the top of
   the cell with minimal margin.
 - Let the visible helper or free-number grid use the full cell width.
 - Make candidate digits as large as possible without overlapping the main number.
-- Provide one display control with three choices: hide candidates, show helpers,
-  or show free numbers.
+- Label the candidate selector **Display**, with the label to the left of the
+  dropdown on the same line.
+- Provide five display choices in this order: Hidden, Helpers, Hints only,
+  Hints & Helpers, and Free numbers.
+- Hints only shows the light-green background on cells with blinking helpers,
+  without rendering candidate digits. Preserve the same mini-grid and main
+  number layout as Helpers.
+- Hints & Helpers also hides calculated candidate digits and shows the
+  light-green background for blinking-helper cells. Show user-entered free
+  numbers in the candidate grid over that background without changing the
+  selected display mode.
+- When Hints only or Hints & Helpers is selected, switch off and disable both
+  Show reason and Highlight reason.
 - Hide both types of candidate numbers by default to keep the board uncluttered.
 - Reset the candidate display to Hidden when the application page is loaded.
 - Never show helper and free numbers at the same time.
 - When visible, show the selected candidate type in a bold 3-by-3 arrangement
   within empty cells.
+- In Free numbers display, allow main numbers and free-number notes to appear
+  simultaneously. Put the main number in the top area and the free-number grid
+  in the lower area of the cell.
 
 ### 3.1 Main numbers
 
@@ -81,7 +97,7 @@ Each cell may contain:
 - Display given numbers using the selected given-number color for their outline
   and, when filled, their interior. Display solving numbers in their selected
   solid color. Keep both types bold so they remain visually distinct.
-- Provide a **Fill givens** switch that fills the given-number interior with the
+- Provide a **Fill** switch that fills the given-number interior with the
   selected given-number color when enabled and makes it transparent when
   disabled. Default to fill enabled.
 - Provide two color chooser squares beside the fill switch. The given-number
@@ -89,6 +105,8 @@ Each cell may contain:
   color of solving numbers. Default to black outlines and dark green entered
   numbers.
 - Apply fill and color choices immediately while the user changes them.
+- Save the fill choice and both selected colors in a browser cookie, and restore
+  them when the application is opened again.
 - In Helpers display, give solving numbers the same large font size as given
   numbers; in other displays, keep solving numbers smaller.
 - Make given numbers read-only during solving.
@@ -131,9 +149,12 @@ Each cell may contain:
 
 - Free numbers are user-controlled and independent of helpers.
 - Free numbers must not change when main numbers or helpers change.
-- Allow free numbers only in empty cells; report an attempt to edit free numbers
-  in an occupied cell.
-- Do not display helpers or free numbers in a cell that has a main number.
+- Allow free numbers in any cell while solving, including cells with given or
+  entered main numbers. Free-number edits must not change the main number or its
+  given status.
+- Show free numbers alongside a main number in Free numbers display, splitting
+  the cell into top and lower areas. Keep givens read-only even when their free
+  notes can be edited.
 - Provide a control to clear free numbers in the selected cell.
 - Provide a control to clear all free numbers on the board.
 
@@ -162,7 +183,9 @@ Each cell may contain:
 - Show the selected cell's row and column, its number if occupied, and identify
   given numbers as givens.
 - Provide a number pad containing digits 1 through 9.
-- Provide separate choices for main-number entry and free-number entry.
+- Provide separate **Number entry action** choices for main-number entry and
+  free-number entry. Apply the selected action to both the number pad and
+  unshifted keyboard digits.
 
 When the main-number action is selected:
 
@@ -173,18 +196,31 @@ When the free-number action is selected:
 
 - Remove a free number if it is already present.
 - Add a free number if it is not already present.
-- Switch the candidate display to Free numbers so the changed note is visible.
+- Allow the mouse number pad to edit free numbers in cells with or without a
+  main number, including given cells.
+- Make the changed note visible. Switch the display to Free numbers unless
+  Hints & Helpers is selected; keep that display selected and show the note
+  over the blinking-helper background.
 
 ### 5.2 Keyboard input
 
 - Pressing the up, down, left, or right arrow key moves selection and keyboard
   focus to the adjacent cell. At a board edge, selection stays on the boundary
   cell and does not wrap to the opposite side.
-- Pressing a digit 1 through 9 while a cell is selected enters that digit as a
-  main number.
+- Pressing a digit 1 through 9 while a cell is selected follows the selected
+  Number entry action: enter a main number or toggle a free number.
 - Pressing Shift plus a digit toggles that digit in the selected cell's free
-  numbers.
-- Switch the candidate display to Free numbers after a Shift-plus-digit entry.
+  numbers, including when its main number is present or given.
+- Make free-number notes visible after a Shift-plus-digit entry. Keep
+  Hints & Helpers selected and display its hint background with entered notes.
+- Pressing Space on a selected cell with exactly one blinking helper enters
+  that digit as its main number.
+- If multiple helpers blink in the selected cell, Space does not choose one and
+  shows a message asking the user to choose manually.
+- Show a **Solve one** button below **Return to data entry** only while at
+  least one cell has a blinking helper. It fills the topmost, then leftmost
+  blinking cell when that cell has exactly one blinking digit. If it has
+  multiple blinking digits, show a message and do not enter a digit.
 - Pressing Backspace or Delete removes the selected solving main number.
 - Keyboard and mouse main-number entry must behave identically.
 - Entering a digit replaces an existing main number rather than removing or

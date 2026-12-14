@@ -16,6 +16,7 @@ const showReasonToggle = document.querySelector("#show-reason");
 const highlightReasonToggle = document.querySelector("#highlight-reason");
 const startSolvingButton = document.querySelector("#start-solving");
 const returnToEntryButton = document.querySelector("#return-to-entry");
+const solveOneButton = document.querySelector("#solve-one");
 const undoButton = document.querySelector("#undo");
 const redoButton = document.querySelector("#redo");
 const markCheckpointButton = document.querySelector("#mark-checkpoint");
@@ -28,6 +29,9 @@ const clearDialog = document.querySelector("#clear-dialog");
 const historyDialog = document.querySelector("#history-dialog");
 const historyList = document.querySelector("#history-list");
 const emptyHistory = document.querySelector("#empty-history");
+
+const NUMBER_APPEARANCE_COOKIE = "sudoku_number_appearance";
+const NUMBER_APPEARANCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 // Keep transient browser state separate from the authoritative backend state.
 let state = null;
@@ -61,16 +65,75 @@ function updateNumberStyles() {
   );
 }
 
+// Persist the fill switch and both selected number colors in a browser cookie.
+function saveNumberAppearance() {
+  const appearance = {
+    fill: givenNumberFill.checked,
+    givenColor: givenNumberColor.value,
+    enteredColor: enteredNumberColor.value,
+  };
+  document.cookie = `${NUMBER_APPEARANCE_COOKIE}=${encodeURIComponent(
+    JSON.stringify(appearance),
+  )}; Max-Age=${NUMBER_APPEARANCE_COOKIE_MAX_AGE}; Path=/; SameSite=Lax`;
+}
+
+// Restore valid appearance settings from the cookie, retaining defaults if absent.
+function loadNumberAppearance() {
+  const storedCookie = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${NUMBER_APPEARANCE_COOKIE}=`));
+  if (!storedCookie) return;
+
+  try {
+    const appearance = JSON.parse(
+      decodeURIComponent(storedCookie.slice(NUMBER_APPEARANCE_COOKIE.length + 1)),
+    );
+    if (
+      typeof appearance?.fill !== "boolean" ||
+      !/^#[\da-f]{6}$/i.test(appearance.givenColor) ||
+      !/^#[\da-f]{6}$/i.test(appearance.enteredColor)
+    ) {
+      throw new Error("Invalid saved number appearance.");
+    }
+    givenNumberFill.checked = appearance.fill;
+    givenNumberColor.value = appearance.givenColor;
+    enteredNumberColor.value = appearance.enteredColor;
+  } catch {
+    document.cookie = `${NUMBER_APPEARANCE_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+    setStatus("Saved number appearance settings were invalid and have been reset.");
+  }
+}
+
+// Apply appearance changes immediately and save them for the next visit.
+function handleNumberAppearanceChange() {
+  updateNumberStyles();
+  saveNumberAppearance();
+}
+
 // Read the selected mouse number-pad action, defaulting to main-number entry.
 function selectedEntryAction() {
   return document.querySelector('input[name="entry-action"]:checked')?.value ?? "main";
 }
 
-// Make newly entered free numbers visible by switching to their display mode.
+// Keep helper-sized cells aligned across the helper and hint-only displays.
+function usesHelperLayout() {
+  return ["helpers", "hints_only", "hints_helpers"].includes(
+    candidateDisplay.value,
+  );
+}
+
+// Hints displays suppress explanations and cause highlighting.
+function usesHintsDisplay() {
+  return ["hints_only", "hints_helpers"].includes(candidateDisplay.value);
+}
+
+// Make new free numbers visible without leaving Hints & Helpers mode.
 function showFreeCandidates() {
+  if (candidateDisplay.value === "hints_helpers") return;
   if (candidateDisplay.value !== "free") {
     candidateDisplay.value = "free";
-    renderBoard();
+    render();
   }
 }
 
@@ -165,7 +228,7 @@ function renderBoard() {
     }
     if (
       state.mode === "solving" &&
-      candidateDisplay.value === "helpers" &&
+      usesHelperLayout() &&
       cell.main === null &&
       cell.blinking_helpers.length > 0
     ) {
@@ -203,21 +266,34 @@ function renderBoard() {
             showReasonToggle.checked,
           ),
         );
-      } else if (candidateDisplay.value === "free") {
+      } else if (
+        ["free", "hints_helpers"].includes(candidateDisplay.value)
+      ) {
         button.append(makeMiniGrid(cell.free, "free-numbers"));
+      } else if (usesHelperLayout()) {
+        button.append(makeMiniGrid([], "helpers"));
       }
     } else if (cell.main !== null) {
       const main = document.createElement("span");
-      // In Helpers mode, main numbers occupy the whole cell like givens.
+      const showFreeNumbers =
+        state.mode === "solving" &&
+        ["free", "hints_helpers"].includes(candidateDisplay.value) &&
+        cell.free.length > 0;
+      // Helper-layout modes give solving numbers the same full-cell size as givens.
       const helperModeClass =
         !cell.given &&
         state.mode === "solving" &&
-        candidateDisplay.value === "helpers"
+        usesHelperLayout() &&
+        !showFreeNumbers
           ? " helper-mode"
           : "";
-      main.className = `main-number ${cell.given ? "given" : "user-number"}${helperModeClass}`;
+      const splitCellClass = showFreeNumbers ? " split-cell" : "";
+      main.className = `main-number ${cell.given ? "given" : "user-number"}${helperModeClass}${splitCellClass}`;
       main.textContent = String(cell.main);
       button.append(main);
+      if (showFreeNumbers) {
+        button.append(makeMiniGrid(cell.free, "free-numbers"));
+      }
     }
     boardElement.append(button);
   });
@@ -226,14 +302,37 @@ function renderBoard() {
   }
 }
 
+// Enable keypad entry on selected givens only when editing free numbers.
+function syncNumberPadAvailability() {
+  if (!state) return;
+  const selectedCell =
+    selectedIndex === null ? null : state.cells[selectedIndex];
+  const enteringFreeNumbers =
+    state.mode === "solving" && selectedEntryAction() === "free";
+  numberPad.querySelectorAll("button").forEach((button) => {
+    button.disabled =
+      !selectedCell ||
+      (state.mode === "solving" && selectedCell.given && !enteringFreeNumbers);
+  });
+}
+
 // Synchronize controls and labels with the latest puzzle state and selection.
 function render() {
   if (!state) return;
   const solving = state.mode === "solving";
+  const hintsDisplay = usesHintsDisplay();
+  if (hintsDisplay) {
+    showReasonToggle.checked = false;
+    highlightReasonToggle.checked = false;
+  }
+  showReasonToggle.disabled = hintsDisplay;
+  highlightReasonToggle.disabled = hintsDisplay;
   modeLabel.textContent = solving ? "Solving puzzle" : "Data entry";
   helperOptions.hidden = !solving;
   startSolvingButton.hidden = solving;
   returnToEntryButton.hidden = !solving;
+  solveOneButton.hidden =
+    !solving || !state.cells.some((cell) => cell.blinking_helpers.length > 0);
   entryMode.hidden = !solving;
   undoButton.disabled = !state.can_undo;
   redoButton.disabled = !state.can_redo;
@@ -261,10 +360,28 @@ function render() {
   const canEditSelected = solving && selectedCell && !selectedCell.given;
   removeMainButton.disabled = !canEditSelected || selectedCell.main === null;
   clearCellFreeButton.disabled = !solving || selectedIndex === null;
-  numberPad.querySelectorAll("button").forEach((button) => {
-    button.disabled = !selectedCell || (solving && selectedCell.given);
-  });
+  syncNumberPadAvailability();
   renderBoard();
+}
+
+// Enter a unique blinking helper, or explain why an ambiguous one was skipped.
+function enterBlinkingHelper(index) {
+  const blinkingNumbers = state.cells[index].blinking_helpers;
+  if (blinkingNumbers.length !== 1) {
+    setStatus(
+      blinkingNumbers.length > 1
+        ? "Multiple helpers are blinking in this cell; choose one manually."
+        : "There is no blinking helper in this cell.",
+    );
+    return;
+  }
+  request("set_main", { index, number: blinkingNumbers[0] });
+}
+
+// Solve the first blinking cell in row-major (top-to-bottom, left-to-right) order.
+function solveTopLeftBlinkingCell() {
+  const index = state.cells.findIndex((cell) => cell.blinking_helpers.length > 0);
+  if (index !== -1) enterBlinkingHelper(index);
 }
 
 // Apply a chosen digit as either a main number or a free-number toggle.
@@ -274,17 +391,11 @@ function selectedNumber(number) {
     return;
   }
   const cell = state.cells[selectedIndex];
-  if (state.mode === "solving" && cell.given) {
-    setStatus("Given numbers cannot be changed while solving.");
-    return;
-  }
   if (state.mode === "solving" && selectedEntryAction() === "free") {
-    if (cell.main !== null) {
-      setStatus("Free numbers can only be edited in an empty cell.");
-      return;
-    }
     showFreeCandidates();
     request("toggle_free", { index: selectedIndex, number });
+  } else if (state.mode === "solving" && cell.given) {
+    setStatus("Given numbers cannot be changed while solving.");
   } else {
     request("set_main", { index: selectedIndex, number });
   }
@@ -358,15 +469,16 @@ for (let number = 1; number <= 9; number += 1) {
 document.querySelectorAll('input[name="entry-action"]').forEach((input) => {
   input.addEventListener("change", () => {
     if (input.checked && input.value === "free") showFreeCandidates();
+    syncNumberPadAvailability();
   });
 });
 
 // Connect the main controls to their corresponding API actions.
 startSolvingButton.addEventListener("click", () => request("start_solving"));
-candidateDisplay.addEventListener("change", renderBoard);
-givenNumberFill.addEventListener("change", updateNumberStyles);
-givenNumberColor.addEventListener("input", updateNumberStyles);
-enteredNumberColor.addEventListener("input", updateNumberStyles);
+candidateDisplay.addEventListener("change", render);
+givenNumberFill.addEventListener("change", handleNumberAppearanceChange);
+givenNumberColor.addEventListener("input", handleNumberAppearanceChange);
+enteredNumberColor.addEventListener("input", handleNumberAppearanceChange);
 showReasonToggle.addEventListener("change", renderBoard);
 highlightReasonToggle.addEventListener("change", () => {
   if (highlightReasonToggle.checked && hoveredHelperCauseIndices) {
@@ -378,6 +490,7 @@ highlightReasonToggle.addEventListener("change", () => {
 returnToEntryButton.addEventListener("click", () => {
   clearDialog.hidden = false;
 });
+solveOneButton.addEventListener("click", solveTopLeftBlinkingCell);
 document.querySelector("#clear-attempt").addEventListener("click", async () => {
   await request("clear_attempt");
   selectedIndex = null;
@@ -424,10 +537,18 @@ document.querySelectorAll(".dialog-backdrop").forEach((backdrop) => {
 // Handle arrow-key navigation, digit entry, deletion, and modal dismissal.
 document.addEventListener("keydown", (event) => {
   if (!state || clearDialog.hidden === false || historyDialog.hidden === false) return;
+  const entryActionFocused =
+    event.target instanceof HTMLInputElement &&
+    event.target.name === "entry-action";
   if (
-    event.target instanceof HTMLInputElement ||
+    (event.target instanceof HTMLInputElement && !entryActionFocused) ||
     event.target instanceof HTMLTextAreaElement ||
     event.target instanceof HTMLSelectElement
+  ) return;
+  if (
+    entryActionFocused &&
+    !/^[1-9]$/.test(event.key) &&
+    !/^(?:Digit|Numpad)[1-9]$/.test(event.code)
   ) return;
   const arrowDeltas = {
     ArrowUp: [-1, 0],
@@ -448,6 +569,17 @@ document.addEventListener("keydown", (event) => {
     }
     return;
   }
+  if (event.code === "Space") {
+    if (
+      event.target instanceof HTMLButtonElement &&
+      !event.target.classList.contains("cell")
+    ) return;
+    if (state.mode === "solving" && selectedIndex !== null) {
+      event.preventDefault();
+      enterBlinkingHelper(selectedIndex);
+    }
+    return;
+  }
   const codeDigit = event.code.match(/^(?:Digit|Numpad)([1-9])$/)?.[1];
   const digit = /^[1-9]$/.test(event.key) ? event.key : codeDigit;
   if (digit) {
@@ -457,20 +589,16 @@ document.addEventListener("keydown", (event) => {
       return;
     }
     const cell = state.cells[selectedIndex];
-    if (state.mode === "solving" && cell.given) {
-      setStatus("Given numbers cannot be changed while solving.");
-      return;
-    }
     const number = Number(digit);
-    if (event.shiftKey) {
+    if (event.shiftKey || selectedEntryAction() === "free") {
       if (state.mode !== "solving") {
         setStatus("Free numbers are available while solving.");
-      } else if (cell.main !== null) {
-        setStatus("Free numbers can only be edited in an empty cell.");
       } else {
         showFreeCandidates();
         request("toggle_free", { index: selectedIndex, number });
       }
+    } else if (state.mode === "solving" && cell.given) {
+      setStatus("Given numbers cannot be changed while solving.");
     } else {
       request("set_main", { index: selectedIndex, number });
     }
@@ -483,6 +611,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+loadNumberAppearance();
 updateNumberStyles();
 
 // Fetch the persisted board before drawing the initial application view.
