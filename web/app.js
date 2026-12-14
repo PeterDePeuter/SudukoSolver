@@ -307,13 +307,29 @@ async function showHistory() {
       const item = document.createElement("li");
       const button = document.createElement("button");
       const time = document.createElement("time");
+      const thumbnail = document.createElement("span");
+      const info = document.createElement("span");
       const details = document.createElement("span");
       button.type = "button";
       button.className = "history-entry";
       time.dateTime = entry.id;
       time.textContent = new Date(entry.id).toLocaleString();
+      thumbnail.className = "history-thumbnail";
+      thumbnail.setAttribute("aria-hidden", "true");
+      entry.givens.forEach((number) => {
+        const cell = document.createElement("span");
+        cell.className = "history-thumbnail-cell";
+        if (number !== null) {
+          cell.classList.add("has-given");
+          cell.textContent = String(number);
+        }
+        thumbnail.append(cell);
+      });
+      info.className = "history-entry-info";
+      details.className = "history-entry-count";
       details.textContent = `${entry.given_count} given numbers`;
-      button.append(time, details);
+      info.append(time, details);
+      button.append(thumbnail, info);
       button.addEventListener("click", async () => {
         await request("load_history", { id: entry.id });
         closeDialog(historyDialog);

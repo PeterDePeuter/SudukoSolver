@@ -279,14 +279,18 @@ When the free-number action is selected:
 - Persist main numbers, given/solving status, mode, and free numbers.
 - Restore helper numbers as calculated data; they do not need to be stored
   separately.
-- Save a puzzle as a new history entry whenever the user switches from
-  data-entry mode to solving mode.
-- Give every new history entry a unique timestamp identifier.
+- Keep only one history entry for each distinct arrangement of given numbers
+  and their values. Replaying a puzzle with identical givens must not create
+  another entry; a different given arrangement is a distinct puzzle.
+- When loading old persisted history, remove duplicate given arrangements and
+  preserve the newest snapshot for each puzzle.
+- Give each newly stored history entry a unique timestamp identifier.
 
 ### 9.2 History browsing
 
 - Provide a history button.
-- Show the saved puzzles in the history view.
+- Show the saved puzzles in the history view, each with a small 9-by-9
+  thumbnail of its saved givens beside the save time and given count.
 - Show each history entry's save time and number of given cells.
 - Reload the selected history entry when the user chooses it.
 - Allow a loaded solve attempt to be cleared and replayed.

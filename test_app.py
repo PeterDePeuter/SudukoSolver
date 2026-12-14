@@ -1,3 +1,4 @@
+import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -85,12 +86,43 @@ class PuzzleStoreTests(unittest.TestCase):
         self.assertEqual(state["cells"][1]["free"], [2])
 
         self.store.start_solving()
-        self.assertEqual(len(self.store.get_history()), 2)
+        self.assertEqual(len(self.store.get_history()), 1)
         self.store.load_history(history_id)
         state = self.store.get_state()
         self.assertEqual(state["mode"], "solving")
         self.assertEqual(state["cells"][0]["main"], 9)
         self.assertIsNone(state["cells"][1]["main"])
+
+    def test_history_deduplicates_same_givens_but_keeps_distinct_puzzles(self):
+        self.store.set_main(0, 9)
+        self.store.start_solving()
+        self.store.clear_attempt()
+        self.store.start_solving()
+        self.assertEqual(len(self.store.get_history()), 1)
+
+        self.store.clear_attempt()
+        self.store.set_main(1, 2)
+        self.store.start_solving()
+
+        history = self.store.get_history()
+        self.assertEqual(len(history), 2)
+        self.assertEqual(len(history[0]["givens"]), 81)
+        self.assertEqual(history[0]["givens"][:2], [9, 2])
+        self.assertEqual(history[1]["givens"][:2], [9, None])
+
+    def test_loading_history_removes_existing_duplicate_given_snapshots(self):
+        self.store.set_main(0, 6)
+        self.store.start_solving()
+        duplicate = copy.deepcopy(self.store.history[0])
+        duplicate["id"] += "-duplicate"
+        self.store.history.append(duplicate)
+        self.store._save()
+
+        restored = PuzzleStore(self.data_path)
+        reloaded = PuzzleStore(self.data_path)
+
+        self.assertEqual(len(restored.get_history()), 1)
+        self.assertEqual(len(reloaded.get_history()), 1)
 
     def test_given_cells_cannot_be_changed_during_solving(self):
         self.store.set_main(0, 1)

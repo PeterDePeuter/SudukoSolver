@@ -271,10 +271,22 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 .icon-button { border: 0; background: none; color: #53606d; font-size: 25px; cursor: pointer; }
 .history-dialog { width: min(560px, 100%); }
 .history-list { max-height: 420px; overflow: auto; margin: 14px 0; padding: 0; list-style: none; }
-.history-entry { width: 100%; display: flex; justify-content: space-between; gap: 16px; padding: 13px 10px; border: 0; border-bottom: 1px solid #e5eaee; background: #fff; text-align: left; cursor: pointer; }
+.history-entry { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 10px; border: 0; border-bottom: 1px solid #e5eaee; background: #fff; text-align: left; cursor: pointer; }
 .history-entry:hover { background: #f1f7fb; }
 .history-entry time { color: #546372; font-size: 13px; }
-.history-entry span { color: #78838d; font-size: 12px; }
+.history-entry-info { min-width: 0; display: grid; gap: 7px; }
+.history-entry .history-entry-count { color: #78838d; font-size: 12px; }
+.history-thumbnail { width: 84px; height: 84px; flex: 0 0 84px; display: grid; grid-template: repeat(9, 1fr) / repeat(9, 1fr); overflow: hidden; border: 2px solid #273442; background: #fff; }
+.history-thumbnail-cell { display: flex; align-items: center; justify-content: center; min-width: 0; color: #15191e; font-size: 7px; line-height: 1; }
+.history-thumbnail-cell.has-given { font-weight: 700; }
+.history-thumbnail-cell:nth-child(3n+1),
+.history-thumbnail-cell:nth-child(3n+2) { border-right: 1px solid #c6d0d8; }
+.history-thumbnail-cell:nth-child(3n) { border-right: 2px solid #273442; }
+.history-thumbnail-cell:nth-child(n+1):nth-child(-n+18),
+.history-thumbnail-cell:nth-child(n+28):nth-child(-n+45),
+.history-thumbnail-cell:nth-child(n+55):nth-child(-n+72) { border-bottom: 1px solid #c6d0d8; }
+.history-thumbnail-cell:nth-child(n+19):nth-child(-n+27),
+.history-thumbnail-cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #273442; }
 
 /* Blink candidate and conflicting digits without animating their cell. */
 @keyframes candidate-blink { 50% { opacity: 0.22; } }

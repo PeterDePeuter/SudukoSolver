@@ -87,8 +87,12 @@ behavior.
 - Persist the current puzzle and puzzle-history entries as JSON on disk.
 - Write saved state atomically so an interrupted write does not leave a
   partially written data file.
-- Save a history snapshot when solving begins and provide stable unique
-  identifiers for history entries.
+- Save a history snapshot when solving begins only if its 81-cell given
+  signature is not already in history. Deduplicate legacy history on load,
+  retaining the newest snapshot for each given signature and persisting the
+  cleanup.
+- Return each history entry's given-number array, given count, and stable
+  identifier from the history endpoint.
 - Recalculate helpers and conflicts from persisted puzzle data instead of
   storing derived analysis as authoritative state.
 
@@ -115,6 +119,8 @@ behavior.
   blinking helper digit is hovered; otherwise omit its tooltip text.
 - When **Highlight reason** is enabled, hovering a green helper cell highlights
   the corresponding backend cause-cell indexes and clears them when hover ends.
+- Render a small 9-by-9 givens thumbnail beside each history entry using its
+  given-number array from the history endpoint.
 - Render conflict indication, selected-cell state, checkpoint borders, mode
   labels, undo/redo availability, checkpoint status, and history dialogs from
   backend state.

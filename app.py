@@ -233,7 +233,7 @@ class PuzzleStore:
             history = data.get("history", [])
             if not isinstance(history, list):
                 raise ValueError("Saved history must be a list.")
-            self.history = [
+            loaded_history = [
                 {
                     "id": str(entry["id"]),
                     "state": validate_state(entry["state"]),
@@ -242,6 +242,9 @@ class PuzzleStore:
             ]
         except (OSError, KeyError, TypeError, json.JSONDecodeError) as error:
             raise ValueError(f"Could not read saved puzzle data: {error}") from error
+        self.history = self._deduplicate_history(loaded_history)
+        if len(self.history) != len(loaded_history):
+            self._save()
 
     def _save(self) -> None:
         """Atomically persist current puzzle data and history as JSON."""
@@ -290,9 +293,35 @@ class PuzzleStore:
                     "given_count": sum(
                         cell["given"] for cell in entry["state"]["cells"]
                     ),
+                    "givens": [
+                        cell["main"] if cell["given"] else None
+                        for cell in entry["state"]["cells"]
+                    ],
                 }
                 for entry in reversed(self.history)
             ]
+
+    @staticmethod
+    def _given_signature(state: dict[str, Any]) -> tuple[int | None, ...]:
+        """Identify a puzzle by the value and position of each given number."""
+        return tuple(
+            cell["main"] if cell["given"] else None for cell in state["cells"]
+        )
+
+    @classmethod
+    def _deduplicate_history(
+        cls, history: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Keep the newest snapshot for each distinct arrangement of givens."""
+        seen: set[tuple[int | None, ...]] = set()
+        unique_history = []
+        for entry in reversed(history):
+            signature = cls._given_signature(entry["state"])
+            if signature not in seen:
+                seen.add(signature)
+                unique_history.append(entry)
+        unique_history.reverse()
+        return unique_history
 
     def _cell_index(self, value: Any) -> int:
         """Validate and return a zero-based board cell index."""
@@ -405,21 +434,26 @@ class PuzzleStore:
             self._save()
 
     def start_solving(self) -> None:
-        """Switch modes, snapshot the givens in history, and reset edit tracking."""
+        """Switch modes, save a unique given puzzle, and reset edit tracking."""
         with self.lock:
             if self.state["mode"] != "data_entry":
                 raise ValueError("The puzzle is already in solving mode.")
+            signature = self._given_signature(self.state)
             self.state["mode"] = "solving"
-            created_at = datetime.now(timezone.utc)
-            timestamp = created_at.isoformat(timespec="microseconds")
-            existing_ids = {entry["id"] for entry in self.history}
-            # Advance by a microsecond if two starts share the same timestamp.
-            while timestamp in existing_ids:
-                created_at += timedelta(microseconds=1)
+            if all(
+                self._given_signature(entry["state"]) != signature
+                for entry in self.history
+            ):
+                created_at = datetime.now(timezone.utc)
                 timestamp = created_at.isoformat(timespec="microseconds")
-            self.history.append(
-                {"id": timestamp, "state": copy.deepcopy(self.state)}
-            )
+                existing_ids = {entry["id"] for entry in self.history}
+                # Advance by a microsecond if two starts share the same timestamp.
+                while timestamp in existing_ids:
+                    created_at += timedelta(microseconds=1)
+                    timestamp = created_at.isoformat(timespec="microseconds")
+                self.history.append(
+                    {"id": timestamp, "state": copy.deepcopy(self.state)}
+                )
             self.edit_log.clear()
             self.edit_cursor = 0
             self._save()

@@ -55,6 +55,8 @@ running application session.
 - Given numbers are entered in data-entry mode and become read-only in solving
   mode.
 - Use **Return to data entry** to clear the solve attempt or begin a new puzzle.
+- Puzzle history keeps one entry per distinct arrangement of givens and shows a
+  small board thumbnail beside each saved puzzle.
 
 Run the focused tests with:
 
