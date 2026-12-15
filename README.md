@@ -48,7 +48,9 @@ running application session.
   blink, all reasons and their cause cells are shown.
 - Use the **Show reason** and **Highlight reason** switches to enable or disable
   the explanation tooltip and cause-cell highlighting independently. Both are
-  enabled by default and are switched off for either hints display.
+  enabled by default. Entering **Hints only** switches both off but leaves them
+  available to turn on; **Hints & Free Numbers** switches them off and disables
+  them.
 - In **Hidden** and **Helpers** displays, givens and solving numbers share the
   same large, centered size. The given-number color controls their outline and
   optional fill; solving numbers use their selected solid color.

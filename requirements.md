@@ -80,8 +80,9 @@ Each cell may contain:
   light-green background for blinking-helper cells. Show user-entered free
   numbers in the candidate grid over that background without changing the
   selected display mode.
-- When Hints only or Hints & Free Numbers is selected, switch off and disable
-  both Show reason and Highlight reason.
+- When Hints only is selected, switch off Show reason and Highlight reason but
+  leave both switches enabled so the user can turn them on at will.
+- When Hints & Free Numbers is selected, switch off and disable both switches.
 - Hide both types of candidate numbers by default to keep the board uncluttered.
 - Reset the candidate display to Hidden when the application page is loaded.
 - Never show helper and free numbers at the same time.

@@ -125,7 +125,7 @@ function usesHelperLayout() {
   );
 }
 
-// Hints displays suppress explanations and cause highlighting.
+// Identify display modes that reset the reason controls when selected.
 function usesHintsDisplay() {
   return ["hints_only", "hints_helpers"].includes(candidateDisplay.value);
 }
@@ -358,13 +358,13 @@ function syncNumberPadAvailability() {
 function render() {
   if (!state) return;
   const solving = state.mode === "solving";
-  const hintsDisplay = usesHintsDisplay();
-  if (hintsDisplay) {
+  const hintsAndFreeNumbers = candidateDisplay.value === "hints_helpers";
+  if (hintsAndFreeNumbers) {
     showReasonToggle.checked = false;
     highlightReasonToggle.checked = false;
   }
-  showReasonToggle.disabled = hintsDisplay;
-  highlightReasonToggle.disabled = hintsDisplay;
+  showReasonToggle.disabled = hintsAndFreeNumbers;
+  highlightReasonToggle.disabled = hintsAndFreeNumbers;
   modeLabel.textContent = solving ? "Solving puzzle" : "Data entry";
   helperOptions.hidden = !solving;
   startSolvingButton.hidden = solving;
@@ -530,7 +530,13 @@ document.querySelectorAll('input[name="entry-action"]').forEach((input) => {
 
 // Connect the main controls to their corresponding API actions.
 startSolvingButton.addEventListener("click", () => request("start_solving"));
-candidateDisplay.addEventListener("change", render);
+candidateDisplay.addEventListener("change", () => {
+  if (usesHintsDisplay()) {
+    showReasonToggle.checked = false;
+    highlightReasonToggle.checked = false;
+  }
+  render();
+});
 givenNumberFill.addEventListener("change", handleNumberAppearanceChange);
 givenNumberColor.addEventListener("input", handleNumberAppearanceChange);
 enteredNumberColor.addEventListener("input", handleNumberAppearanceChange);

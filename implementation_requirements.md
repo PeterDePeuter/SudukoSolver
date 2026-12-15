@@ -117,7 +117,9 @@ behavior.
 - In Hints & Free Numbers mode, hide calculated helper digits, show
   blinking-helper backgrounds, and render user-entered free numbers over those
   backgrounds. Keep this display selected when a free number is entered.
-- When either hints display is selected, uncheck and disable both reason
+- When Hints only is selected, uncheck both reason switches but leave them
+  enabled so the user can turn them on at will.
+- When Hints & Free Numbers is selected, uncheck and disable both reason
   switches.
 - In Hints only, retain the helper candidate-grid spacing without rendering any
   helper digits. In Hints & Free Numbers, render only user-entered free numbers
