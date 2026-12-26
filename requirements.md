@@ -34,7 +34,27 @@ The allocation of behavior between backend and frontend is specified in
 - Do not resize the board or controls to accommodate this layout; allow
   horizontal scrolling when the available viewport is narrower than the
   combined columns.
+- Provide a **Solving Tactics** layout that keeps the board on the left,
+  places the technique selector in the full right column, and shows the
+  focused technique explanation beneath the board. Use compact multiple
+  columns in the selector to minimize scrolling.
+- Group the technique checkboxes into **Very Simple**, **Simple**,
+  **Advanced**, and **Very Advanced** sections. Provide an all-techniques
+  switch and mark techniques that can currently make progress.
+- A focused technique highlights the cells where it can act. Selecting one of
+  those target cells highlights only the linked cells in a distinct color and
+  explains the selected move using the actual candidate and any relevant
+  placed numbers.
+- Technique focus must not alter Helpers, Hints only, Space, or **Solve one**.
+  Helpers and Hints only retain their all-candidate and all-blinking displays;
+  Space and **Solve one** continue to use the original blinking-helper data.
 - Keep confirmation and puzzle-history dialogs above the main workspace.
+- In data-entry mode, provide a button to show or hide the current board as an
+  81-character, row-major Sudoku string, using `0` for empty cells. Generate
+  the string only when requested, not during solving gameplay.
+- When the board is empty in data-entry mode, allow importing an 81-cell
+  Sudoku string. Accept `0` or `.` for empty cells and ignore whitespace;
+  reject malformed input and imports into a non-empty or solving board.
 
 ## 2. Board
 

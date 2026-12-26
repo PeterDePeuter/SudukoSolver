@@ -36,10 +36,14 @@ behavior.
 - Serve the browser interface from `/` and its JavaScript and stylesheet from
   `/app.js` and `/styles.css`.
 - Support the `set_main`, `toggle_free`, `clear_free`, `clear_all_free`,
-  `start_solving`, `clear_attempt`, `new_puzzle`, `load_history`, `undo`,
-  `redo`, `mark_checkpoint`, and `restore_checkpoint` actions.
+  `import_puzzle_string`, `start_solving`, `clear_attempt`, `new_puzzle`,
+  `load_history`, `undo`, `redo`, `mark_checkpoint`, and `restore_checkpoint`
+  actions.
 - Validate action names, cell indexes, digits, modes, and saved puzzle data
   before applying them.
+- Import Sudoku strings only in data-entry mode on an empty board. Normalize
+  whitespace, require exactly 81 cells, accept digits 1-9 and `0` or `.` for
+  empty cells, and apply the imported givens atomically.
 - Return clear client errors for invalid actions, explicit server errors for
   failed writes, and a clear startup failure for unreadable persisted data.
 
@@ -57,6 +61,11 @@ behavior.
   rejecting or removing conflicting input.
 - Determine every reason a helper digit blinks: a cell has only one candidate,
   or a candidate is the only possible location in a row, column, or box.
+- Return a stable catalog of the 38 named solving techniques, grouped by
+  difficulty, with availability and the current placements, eliminations,
+  candidate digits, impacted cells, and explanation for each detected move.
+- Calculate technique deductions from backend candidates. Keep technique
+  enablement, focus, layout, and display preferences in the frontend.
 - For each blinking helper, return the zero-based indexes of main-number cells
   that cause it to be unique, including candidate blockers for single-candidate
   cells and same-digit blockers for unique unit positions.
@@ -105,6 +114,10 @@ behavior.
 
 - Use `initialize` to load initial state, `render` to synchronize controls, and
   `renderBoard` to draw the cells from backend data.
+- Provide a show/hide control in data-entry mode for the canonical
+  81-character row-major string (`0` for empty cells). Generate it on request,
+  not during solving gameplay. Show an import field only when the board is
+  empty in data-entry mode, and submit imports through `request`.
 - Render the 9-by-9 board and all 81 cells from the state returned by Python.
 - In Hidden and Helpers displays, center entered solving numbers in the full
   cell using the same large font size as given numbers.
@@ -161,6 +174,13 @@ behavior.
 - Render conflict indication, selected-cell state, checkpoint borders, mode
   labels, undo/redo availability, checkpoint status, and history dialogs from
   backend state.
+- Render the alternate Solving Tactics layout with all technique checkboxes,
+  an all-techniques switch, current-availability markers, focused explanation,
+  target-cell highlights, and selected-target linked-cell highlights.
+- Keep technique previews separate from standard helper rendering and solve
+  actions. Helpers and Hints only continue to use all backend helper candidates
+  and blinking singles, while Space and **Solve one** continue to use the
+  original blinking-helper data regardless of tactic focus.
 - On checkpoint restoration, return focus to the cell index provided by the
   backend.
 - Keep visual styling in the stylesheet rather than duplicating it in

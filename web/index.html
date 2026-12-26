@@ -18,6 +18,7 @@
         <div class="top-actions">
           <a class="button secondary github-link" href="https://github.com/PeterDePeuter/SudukoSolver" target="_blank" rel="noopener noreferrer">Sudoku Helper on GitHub</a>
           <button id="history-button" class="button secondary" type="button">Puzzle history</button>
+          <button id="layout-toggle" class="button secondary" type="button" aria-pressed="false">Solving Tactics</button>
           <button id="start-solving" class="button primary" type="button" hidden>Start solving</button>
         </div>
       </header>
@@ -41,6 +42,20 @@
             <div class="checkpoint-controls">
               <button id="mark-checkpoint" class="button secondary" type="button" disabled>Mark checkpoint on selected cell</button>
               <button id="restore-checkpoint" class="button secondary" type="button" disabled>Restore latest checkpoint</button>
+            </div>
+          </section>
+
+          <section id="puzzle-string-section" class="control-section puzzle-string-section" hidden>
+            <h2>Sudoku string</h2>
+            <button id="puzzle-string-toggle" class="button secondary" type="button" aria-expanded="false">Show Sudoku string</button>
+            <div id="puzzle-string-display" class="puzzle-string-display" hidden>
+              <label for="puzzle-string-output">Current board (81 cells; 0 means empty)</label>
+              <textarea id="puzzle-string-output" rows="3" readonly spellcheck="false"></textarea>
+            </div>
+            <div id="puzzle-string-entry" class="puzzle-string-entry" hidden>
+              <label for="puzzle-string-input">Enter an 81-cell string (use 0 or . for empty)</label>
+              <textarea id="puzzle-string-input" rows="3" maxlength="256" spellcheck="false" placeholder="Paste Sudoku string"></textarea>
+              <button id="puzzle-string-import" class="button secondary" type="button">Load Sudoku string</button>
             </div>
           </section>
 
@@ -111,6 +126,26 @@
           </section>
           <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
         </aside>
+
+        <aside id="tactics-panel" class="tactics-panel" aria-label="Solving techniques" hidden>
+          <div class="tactics-heading">
+            <div>
+              <h2>Solving techniques</h2>
+              <p class="hint">Purple cells are where the focused technique can act. Select a purple cell to highlight its linked cells in teal and read about the move below the board.</p>
+            </div>
+            <label class="all-techniques-toggle">
+              <span>All techniques</span>
+              <input id="all-techniques" class="toggle-switch" type="checkbox" role="switch" checked>
+            </label>
+          </div>
+          <div id="technique-groups" class="technique-groups"></div>
+          <p id="technique-status" class="technique-status" aria-live="polite"></p>
+        </aside>
+
+        <section id="technique-explanation" class="technique-explanation" hidden aria-live="polite">
+          <h2 id="technique-explanation-title">Select a technique</h2>
+          <p id="technique-explanation-text">Choose a technique on the right to see how it works and preview its current effect on the puzzle.</p>
+        </section>
       </div>
     </main>
 

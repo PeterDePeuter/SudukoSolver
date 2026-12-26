@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import copy
+from itertools import combinations
+from itertools import product
 import json
 import logging
 import os
@@ -20,6 +22,59 @@ ROOT = Path(__file__).resolve().parent
 WEB_ROOT = ROOT / "web"
 DIGITS = set(range(1, 10))
 CELL_COUNT = 81
+TECHNIQUE_GROUPS = {
+    "very-simple": [
+        ("naked-single", "Naked Single"),
+        ("hidden-single", "Hidden Single"),
+    ],
+    "simple": [
+        ("naked-pair", "Naked Pair"),
+        ("hidden-pair", "Hidden Pair"),
+        ("naked-triple", "Naked Triple"),
+        ("hidden-triple", "Hidden Triple"),
+        ("naked-quad", "Naked Quad"),
+        ("hidden-quad", "Hidden Quad"),
+        ("locked-candidates-1", "Locked Candidates Type 1"),
+        ("locked-candidates-2", "Locked Candidates Type 2"),
+    ],
+    "advanced": [
+        ("x-wing", "X-Wing"),
+        ("xy-wing", "XY-Wing"),
+        ("xyz-wing", "XYZ-Wing"),
+        ("w-wing", "W-Wing"),
+        ("sue-de-coq", "Sue de Coq"),
+        ("skyscraper", "Skyscraper"),
+        ("two-string-kite", "Two-String Kite"),
+        ("turbot-fish", "Turbot Fish"),
+        ("unique-rectangle", "Unique Rectangle"),
+        ("avoidable-rectangle", "Avoidable Rectangle"),
+        ("x-cycle", "X-Cycle"),
+        ("xy-cycle", "XY-Cycle"),
+        ("swordfish", "Swordfish"),
+        ("jellyfish", "Jellyfish"),
+        ("squirmbag", "Squirmbag"),
+        ("fin", "Fin"),
+        ("empty-rectangle", "Empty Rectangle"),
+        ("bug", "BUG"),
+        ("triple-chute", "Triple Chute"),
+    ],
+    "very-advanced": [
+        ("als-xz", "ALS-XZ"),
+        ("als-xy-wing", "ALS-XY-Wing"),
+        ("death-blossom", "Death Blossom"),
+        ("aic", "Alternating Inference Chains"),
+        ("forcing-chains", "Forcing Chains"),
+        ("nishio", "Nishio"),
+        ("template", "Template"),
+        ("backtracking", "Backtracking"),
+        ("brute-force", "Brute Force"),
+    ],
+}
+TECHNIQUES = [
+    {"id": technique_id, "name": name, "group": group}
+    for group, techniques in TECHNIQUE_GROUPS.items()
+    for technique_id, name in techniques
+]
 
 
 def empty_state() -> dict[str, Any]:
@@ -78,6 +133,1158 @@ def peer_indices(index: int) -> set[int]:
     )
     peers.discard(index)
     return peers
+
+
+def technique_findings(
+    cells: list[dict[str, Any]],
+    units: list[tuple[str, list[int]]],
+) -> list[dict[str, Any]]:
+    """Find currently available logical and search-based solving techniques."""
+    candidates = {
+        index: set(cell["helpers"])
+        for index, cell in enumerate(cells)
+        if cell["main"] is None
+    }
+    results: dict[str, dict[str, Any]] = {}
+
+    def record(
+        technique_id: str,
+        explanation: str,
+        placements: list[tuple[int, int]] = [],
+        eliminations: list[tuple[int, int]] = [],
+        involved: set[int] | None = None,
+    ) -> None:
+        if not placements and not eliminations:
+            return
+        candidate_items = [
+            {
+                "index": index,
+                "number": number,
+                "action": action,
+                "linked_cells": sorted((involved or set()) - {index}),
+            }
+            for action, moves in (("place", placements), ("eliminate", eliminations))
+            for index, number in moves
+        ]
+        if technique_id in results:
+            if technique_id in {"naked-single", "hidden-single"}:
+                existing = results[technique_id]
+                for key, moves in (
+                    ("placements", placements),
+                    ("eliminations", eliminations),
+                ):
+                    known = {
+                        (move["index"], move["number"])
+                        for move in existing[key]
+                    }
+                    existing[key].extend(
+                        {"index": index, "number": number}
+                        for index, number in moves
+                        if (index, number) not in known
+                    )
+                known_candidates = {
+                    (move["index"], move["number"], move["action"])
+                    for move in existing["candidates"]
+                }
+                existing["candidates"].extend(
+                    item
+                    for item in candidate_items
+                    if (item["index"], item["number"], item["action"])
+                    not in known_candidates
+                )
+                existing["cells"] = sorted(
+                    set(existing["cells"])
+                    | (involved or set())
+                    | {index for index, _ in placements}
+                    | {index for index, _ in eliminations}
+                )
+                existing["targets"] = sorted(
+                    {move["index"] for move in existing["candidates"]}
+                )
+                existing["linked_cells"] = sorted(
+                    {
+                        index
+                        for move in existing["candidates"]
+                        for index in move["linked_cells"]
+                    }
+                )
+            return
+        results[technique_id] = {
+            "id": technique_id,
+            "explanation": explanation,
+            "placements": [
+                {"index": index, "number": number}
+                for index, number in placements
+            ],
+            "eliminations": [
+                {"index": index, "number": number}
+                for index, number in eliminations
+            ],
+            "cells": sorted(
+                (involved or set())
+                | {index for index, _ in placements}
+                | {index for index, _ in eliminations}
+            ),
+            "targets": sorted(
+                {index for index, _ in placements}
+                | {index for index, _ in eliminations}
+            ),
+            "linked_cells": sorted(
+                (involved or set())
+                - {index for index, _ in placements}
+                - {index for index, _ in eliminations}
+            ),
+            "candidates": candidate_items,
+        }
+
+    def find(technique_id: str) -> bool:
+        return technique_id in results
+
+    # Singles
+    for index, values in candidates.items():
+        if len(values) == 1:
+            number = next(iter(values))
+            blockers = {
+                peer for peer in peer_indices(index)
+                if cells[peer]["main"] is not None
+                and cells[peer]["main"] != number
+            }
+            record(
+                "naked-single",
+                f"Cell {index + 1} has only candidate {number}.",
+                [(index, number)],
+                involved=blockers,
+            )
+    for unit_name, unit in units:
+        positions: dict[int, list[int]] = {}
+        for index in unit:
+            for number in candidates.get(index, ()):
+                positions.setdefault(number, []).append(index)
+        for number, indexes in positions.items():
+            if len(indexes) == 1:
+                blockers = {
+                    peer
+                    for other in unit
+                    if other != indexes[0]
+                    and cells[other]["main"] is None
+                    and number not in candidates.get(other, ())
+                    for peer in peer_indices(other)
+                    if cells[peer]["main"] == number
+                }
+                record(
+                    "hidden-single",
+                    f"{number} has only one possible position in {unit_name}.",
+                    [(indexes[0], number)],
+                    involved=blockers,
+                )
+
+    # Naked and hidden subsets of sizes two through four.
+    subset_ids = {
+        (False, 2): "naked-pair",
+        (True, 2): "hidden-pair",
+        (False, 3): "naked-triple",
+        (True, 3): "hidden-triple",
+        (False, 4): "naked-quad",
+        (True, 4): "hidden-quad",
+    }
+    for unit_name, unit in units:
+        open_cells = [index for index in unit if index in candidates]
+        for size in range(2, 5):
+            if not find(subset_ids[(False, size)]):
+                for selected in combinations(open_cells, size):
+                    combined = set().union(*(candidates[index] for index in selected))
+                    if len(combined) != size:
+                        continue
+                    eliminations = [
+                        (index, number)
+                        for index in open_cells
+                        if index not in selected
+                        for number in candidates[index] & combined
+                    ]
+                    if eliminations:
+                        record(
+                            subset_ids[(False, size)],
+                            f"{size} cells in {unit_name} contain the same {size} candidates.",
+                            eliminations=eliminations,
+                            involved=set(selected),
+                        )
+                        break
+            if not find(subset_ids[(True, size)]):
+                for digits in combinations(DIGITS, size):
+                    selected = [
+                        index for index in open_cells
+                        if candidates[index].intersection(digits)
+                    ]
+                    if len(selected) != size:
+                        continue
+                    if set().union(*(candidates[index] for index in selected)) & set(digits) != set(digits):
+                        continue
+                    if any(candidates[index] - set(digits) for index in selected):
+                        eliminations = [
+                            (index, number)
+                            for index in selected
+                            for number in candidates[index] - set(digits)
+                        ]
+                        record(
+                            subset_ids[(True, size)],
+                            f"{size} digits in {unit_name} are confined to the same {size} cells.",
+                            eliminations=eliminations,
+                            involved=set(selected),
+                        )
+                        break
+
+    # Pointing and claiming (locked candidates).
+    boxes = [unit for name, unit in units if name.startswith("3-by-3 box")]
+    row_units = [(name, unit) for name, unit in units if name.startswith("row")]
+    column_units = [
+        (name, unit) for name, unit in units if name.startswith("column")
+    ]
+    rows = [unit for _, unit in row_units]
+    columns = [unit for _, unit in column_units]
+    for box in boxes:
+        box_set = set(box)
+        for number in DIGITS:
+            positions = [index for index in box if number in candidates.get(index, ())]
+            if len(positions) < 2:
+                continue
+            same_row = len({index // 9 for index in positions}) == 1
+            same_column = len({index % 9 for index in positions}) == 1
+            if same_row:
+                row = rows[positions[0] // 9]
+                moves = [(index, number) for index in row if index not in box_set and number in candidates.get(index, ())]
+                record("locked-candidates-1", f"Candidate {number} is confined to one row within a box.", eliminations=moves, involved=set(positions))
+            if same_column:
+                column = columns[positions[0] % 9]
+                moves = [(index, number) for index in column if index not in box_set and number in candidates.get(index, ())]
+                record("locked-candidates-1", f"Candidate {number} is confined to one column within a box.", eliminations=moves, involved=set(positions))
+    for unit_name, unit in row_units + column_units:
+        for number in DIGITS:
+            positions = [index for index in unit if number in candidates.get(index, ())]
+            if len(positions) < 2 or len({(index // 27, index % 9 // 3) for index in positions}) != 1:
+                continue
+            box = next(box for box in boxes if positions[0] in box)
+            moves = [(index, number) for index in box if index not in unit and number in candidates.get(index, ())]
+            record("locked-candidates-2", f"Candidate {number} in {unit_name} is confined to one box.", eliminations=moves, involved=set(positions))
+
+    # Fish patterns, with rows or columns as the base units.
+    fish_ids = {2: "x-wing", 3: "swordfish", 4: "jellyfish", 5: "squirmbag"}
+    for number in DIGITS:
+        for transpose in (False, True):
+            base_units = rows if not transpose else columns
+            cover_cells = (
+                (lambda index: index % 9)
+                if not transpose
+                else (lambda index: index // 9)
+            )
+            options = {
+                unit_index: {
+                    cover_cells(index)
+                    for index in unit
+                    if number in candidates.get(index, ())
+                }
+                for unit_index, unit in enumerate(base_units)
+            }
+            for size, technique_id in fish_ids.items():
+                if find(technique_id):
+                    continue
+                possible_bases = [
+                    index for index, covers in options.items()
+                    if 2 <= len(covers) <= size
+                ]
+                for selected in combinations(possible_bases, size):
+                    covers = set().union(*(options[index] for index in selected))
+                    if len(covers) != size:
+                        continue
+                    moves = [
+                        (index, number)
+                        for base_index, unit in enumerate(base_units)
+                        if base_index not in selected
+                        for index in unit
+                        if cover_cells(index) in covers and number in candidates.get(index, ())
+                    ]
+                    base_cells = {
+                        index
+                        for base_index in selected
+                        for index in base_units[base_index]
+                        if number in candidates.get(index, ())
+                    }
+                    record(
+                        technique_id,
+                        f"{size} base units and {size} cover units form a fish for {number}.",
+                        eliminations=moves,
+                        involved=base_cells,
+                    )
+                    if (
+                        size == 3
+                        and len({index // 3 for index in selected}) == 3
+                        and len({cover // 3 for cover in covers}) == 3
+                    ):
+                        record(
+                            "triple-chute",
+                            f"Three chutes constrain all placements of {number} to three cover lines.",
+                            eliminations=moves,
+                            involved=base_cells,
+                        )
+                    if find(technique_id):
+                        break
+
+    # Finned fish: a small fish with one or more fins in the same box.
+    for number in DIGITS:
+        for transpose in (False, True):
+            base_units = rows if not transpose else columns
+            cover_cells = (
+                (lambda index: index % 9)
+                if not transpose
+                else (lambda index: index // 9)
+            )
+            options = {
+                unit_index: {
+                    cover_cells(index)
+                    for index in unit
+                    if number in candidates.get(index, ())
+                }
+                for unit_index, unit in enumerate(base_units)
+            }
+            for size in (2, 3, 4):
+                if find("fin"):
+                    break
+                possible_bases = [
+                    index for index, covers in options.items()
+                    if 2 <= len(covers) <= size + 1
+                ]
+                for selected in combinations(possible_bases, size):
+                    combined_covers = set().union(*(options[index] for index in selected))
+                    if len(combined_covers) != size + 1:
+                        continue
+                    for fish_covers in combinations(combined_covers, size):
+                        fish_cover_set = set(fish_covers)
+                        fins = [
+                            index
+                            for base_index in selected
+                            for index in base_units[base_index]
+                            if number in candidates.get(index, ())
+                            and cover_cells(index) not in fish_cover_set
+                        ]
+                        if not fins:
+                            continue
+                        fin_boxes = {
+                            (index // 27, index % 9 // 3) for index in fins
+                        }
+                        if len(fin_boxes) != 1:
+                            continue
+                        moves = [
+                            (index, number)
+                            for base_index, unit in enumerate(base_units)
+                            if base_index not in selected
+                            for index in unit
+                            if cover_cells(index) in fish_cover_set
+                            and number in candidates.get(index, ())
+                            and all(index in peer_indices(fin) for fin in fins)
+                        ]
+                        fish_cells = {
+                            index
+                            for base_index in selected
+                            for index in base_units[base_index]
+                            if number in candidates.get(index, ())
+                        }
+                        record(
+                            "fin",
+                            f"A finned {size}-fish for {number} confines eliminations to cells seeing its fin.",
+                            eliminations=moves,
+                            involved=fish_cells | set(fins),
+                        )
+                        if find("fin"):
+                            break
+                    if find("fin"):
+                        break
+
+    # XY-Wing and XYZ-Wing.
+    bivalue = [index for index, values in candidates.items() if len(values) == 2]
+    trivalue = [index for index, values in candidates.items() if len(values) == 3]
+    for pivot in trivalue:
+        pivot_values = candidates[pivot]
+        if not find("xyz-wing"):
+            pincers = [
+                index for index in bivalue
+                if index in peer_indices(pivot)
+                and candidates[index] < pivot_values
+            ]
+            for first, second in combinations(pincers, 2):
+                if candidates[first] | candidates[second] != pivot_values:
+                    continue
+                shared = candidates[first] & candidates[second]
+                if len(shared) != 1:
+                    continue
+                number = next(iter(shared))
+                targets = peer_indices(pivot) & peer_indices(first) & peer_indices(second)
+                moves = [(index, number) for index in targets if number in candidates.get(index, ())]
+                record("xyz-wing", f"The pivot and two pincers force candidate {number}.", eliminations=moves, involved={pivot, first, second})
+    for pivot in bivalue:
+        if find("xy-wing"):
+            break
+        x, y = sorted(candidates[pivot])
+        first_pincers = [
+            index for index in bivalue
+            if index in peer_indices(pivot) and x in candidates[index] and y not in candidates[index]
+        ]
+        second_pincers = [
+            index for index in bivalue
+            if index in peer_indices(pivot) and y in candidates[index] and x not in candidates[index]
+        ]
+        for first in first_pincers:
+            for second in second_pincers:
+                if first == second or len(candidates[first] | candidates[second]) != 3:
+                    continue
+                shared = candidates[first] & candidates[second]
+                if len(shared) != 1:
+                    continue
+                number = next(iter(shared))
+                targets = peer_indices(first) & peer_indices(second)
+                moves = [(index, number) for index in targets if number in candidates.get(index, ())]
+                record("xy-wing", f"Two pincers linked by a bivalue pivot eliminate candidate {number}.", eliminations=moves, involved={pivot, first, second})
+                if find("xy-wing"):
+                    break
+            if find("xy-wing"):
+                break
+
+    # W-Wing: matching bivalue cells are joined by a conjugate pair.
+    for pair in combinations(bivalue, 2):
+        first, second = pair
+        if candidates[first] != candidates[second] or find("w-wing"):
+            continue
+        low_digit, high_digit = sorted(candidates[first])
+        for bridge_digit in (low_digit, high_digit):
+            other_digit = high_digit if bridge_digit == low_digit else low_digit
+            for _, unit in units:
+                bridge = [
+                    index for index in unit
+                    if bridge_digit in candidates.get(index, ())
+                ]
+                if len(bridge) != 2:
+                    continue
+                first_bridge, second_bridge = bridge
+                if (
+                    first_bridge in peer_indices(first)
+                    and second_bridge in peer_indices(second)
+                ) or (
+                    second_bridge in peer_indices(first)
+                    and first_bridge in peer_indices(second)
+                ):
+                    targets = peer_indices(first) & peer_indices(second)
+                    moves = [
+                        (index, other_digit) for index in targets
+                        if other_digit in candidates.get(index, ())
+                    ]
+                    record(
+                        "w-wing",
+                        f"A conjugate link for {bridge_digit} connects the matching bivalue cells.",
+                        eliminations=moves,
+                        involved={first, second, first_bridge, second_bridge},
+                    )
+
+    # Alternating two-link patterns include skyscrapers, kites, and turbot fish.
+    strong_links: dict[int, list[tuple[str, int, int]]] = {}
+    for number in DIGITS:
+        links = []
+        for unit_name, unit in units:
+            positions = [
+                index for index in unit
+                if number in candidates.get(index, ())
+            ]
+            if len(positions) == 2:
+                links.append((unit_name.split()[0], positions[0], positions[1]))
+        strong_links[number] = links
+        for first_link, second_link in combinations(links, 2):
+            if len({first_link[1], first_link[2], second_link[1], second_link[2]}) != 4:
+                continue
+            first_ends = {first_link[1], first_link[2]}
+            second_ends = {second_link[1], second_link[2]}
+            for bridge_first in first_ends:
+                for bridge_second in second_ends:
+                    if bridge_second not in peer_indices(bridge_first):
+                        continue
+                    endpoints = (first_ends - {bridge_first}) | (
+                        second_ends - {bridge_second}
+                    )
+                    endpoint_first, endpoint_second = tuple(endpoints)
+                    targets = peer_indices(endpoint_first) & peer_indices(endpoint_second)
+                    moves = [
+                        (index, number) for index in targets
+                        if number in candidates.get(index, ())
+                    ]
+                    first_type, second_type = first_link[0], second_link[0]
+                    if first_type == second_type:
+                        technique_id = "skyscraper"
+                    elif first_type != second_type and (
+                        bridge_first // 27 == bridge_second // 27
+                        and bridge_first % 9 // 3 == bridge_second % 9 // 3
+                    ):
+                        technique_id = "two-string-kite"
+                    else:
+                        technique_id = "turbot-fish"
+                    record(
+                        technique_id,
+                        f"Two strong links for {number} are joined by a weak link.",
+                        eliminations=moves,
+                        involved={*first_ends, *second_ends},
+                    )
+
+    # A basic unique-rectangle type 1 pattern: three identical bivalue cells
+    # and a fourth cell with an extra candidate.
+    for row_first, row_second in combinations(range(9), 2):
+        for column_first, column_second in combinations(range(9), 2):
+            rectangle = [
+                row_first * 9 + column_first,
+                row_first * 9 + column_second,
+                row_second * 9 + column_first,
+                row_second * 9 + column_second,
+            ]
+            rectangle_boxes = {
+                (index // 27, index % 9 // 3) for index in rectangle
+            }
+            if len(rectangle_boxes) != 2:
+                continue
+            solved = [
+                index for index in rectangle
+                if cells[index]["main"] is not None and not cells[index]["given"]
+            ]
+            empty = [index for index in rectangle if index in candidates]
+            if len(solved) == 3 and len(empty) == 1 and not find("avoidable-rectangle"):
+                pair_values = {cells[index]["main"] for index in solved}
+                if len(pair_values) == 2:
+                    first_value, second_value = sorted(pair_values)
+                    for pattern in (
+                        (first_value, second_value, second_value, first_value),
+                        (second_value, first_value, first_value, second_value),
+                    ):
+                        if all(
+                            cells[index]["main"] == pattern[position]
+                            for position, index in enumerate(rectangle)
+                            if index != empty[0]
+                        ):
+                            forced = pattern[rectangle.index(empty[0])]
+                            record(
+                                "avoidable-rectangle",
+                                "Three solving numbers form a deadly rectangle pattern; the matching candidate is impossible.",
+                                eliminations=[
+                                    (empty[0], forced)
+                                ] if forced in candidates[empty[0]] else [],
+                                involved=set(rectangle),
+                            )
+                continue
+            if any(index not in candidates for index in rectangle):
+                continue
+            for pair_cells in combinations(rectangle, 3):
+                pair_values = candidates[pair_cells[0]]
+                if len(pair_values) != 2 or any(
+                    candidates[index] != pair_values for index in pair_cells[1:]
+                ):
+                    continue
+                other = next(index for index in rectangle if index not in pair_cells)
+                removals = [
+                    (other, number)
+                    for number in candidates[other] & pair_values
+                ]
+                record(
+                    "unique-rectangle",
+                    "Three corners form a deadly candidate pair; remove the pair from the fourth corner.",
+                    eliminations=removals,
+                    involved=set(rectangle),
+                )
+                if find("unique-rectangle"):
+                    break
+            if find("unique-rectangle"):
+                break
+        if find("unique-rectangle"):
+            break
+
+    # Build candidate implications (weak links and conjugate/bivalue strong
+    # links) for cycles and alternating inference chains.
+    implications: dict[tuple[int, int, bool], list[tuple[int, int, bool]]] = {}
+
+    def add_implication(
+        source: tuple[int, int, bool],
+        target: tuple[int, int, bool],
+    ) -> None:
+        implications.setdefault(source, []).append(target)
+
+    literals = [
+        (index, number)
+        for index, values in candidates.items()
+        for number in values
+    ]
+    for (first_index, first_number), (second_index, second_number) in combinations(literals, 2):
+        same_cell = first_index == second_index
+        same_digit_peers = (
+            first_number == second_number
+            and second_index in peer_indices(first_index)
+        )
+        if same_cell or same_digit_peers:
+            add_implication((first_index, first_number, True), (second_index, second_number, False))
+            add_implication((second_index, second_number, True), (first_index, first_number, False))
+    for index, values in candidates.items():
+        if len(values) == 2:
+            first_number, second_number = sorted(values)
+            add_implication((index, first_number, False), (index, second_number, True))
+            add_implication((index, second_number, False), (index, first_number, True))
+    for number in DIGITS:
+        for _, unit in units:
+            positions = [
+                index for index in unit
+                if number in candidates.get(index, ())
+            ]
+            if len(positions) == 2:
+                first_index, second_index = positions
+                add_implication((first_index, number, False), (second_index, number, True))
+                add_implication((second_index, number, False), (first_index, number, True))
+
+    def implication_path(
+        start: tuple[int, int, bool],
+        target: tuple[int, int, bool],
+    ) -> list[tuple[int, int, bool]] | None:
+        parents: dict[
+            tuple[int, int, bool],
+            tuple[int, int, bool] | None,
+        ] = {start: None}
+        queue = [start]
+        for node in queue:
+            if node == target:
+                path = []
+                current: tuple[int, int, bool] | None = node
+                while current is not None:
+                    path.append(current)
+                    current = parents[current]
+                return list(reversed(path))
+            for next_node in implications.get(node, ()):
+                if next_node not in parents:
+                    parents[next_node] = node
+                    queue.append(next_node)
+        return None
+
+    def contains_empty_rectangle(
+        path: list[tuple[int, int, bool]],
+        number: int,
+    ) -> set[int]:
+        path_cells = {node[0] for node in path if node[1] == number}
+        for box in boxes:
+            box_candidates = {
+                index for index in box
+                if number in candidates.get(index, ())
+            }
+            if len(box_candidates) < 3:
+                continue
+            for row in {index // 9 for index in box}:
+                for column in {index % 9 for index in box}:
+                    intersection = row * 9 + column
+                    row_arm = {
+                        index for index in box_candidates
+                        if index // 9 == row
+                    }
+                    column_arm = {
+                        index for index in box_candidates
+                        if index % 9 == column
+                    }
+                    if (
+                        intersection not in box_candidates
+                        and len(row_arm) >= 2
+                        and len(column_arm) >= 2
+                        and box_candidates <= row_arm | column_arm
+                        and path_cells & row_arm
+                        and path_cells & column_arm
+                    ):
+                        return box_candidates | path_cells
+        return set()
+
+    for index, number in literals:
+        contradiction_path = implication_path(
+            (index, number, True),
+            (index, number, False),
+        )
+        if contradiction_path and len(contradiction_path) > 2:
+            record(
+                "aic",
+                f"An alternating inference chain makes candidate {number} in cell {index + 1} contradictory.",
+                eliminations=[(index, number)],
+                involved={node[0] for node in contradiction_path},
+            )
+            if all(node[1] == number for node in contradiction_path):
+                record(
+                    "x-cycle",
+                    f"An alternating single-digit cycle contradicts candidate {number}.",
+                    eliminations=[(index, number)],
+                    involved={node[0] for node in contradiction_path},
+                )
+                empty_rectangle_cells = contains_empty_rectangle(
+                    contradiction_path,
+                    number,
+                )
+                if empty_rectangle_cells:
+                    record(
+                        "empty-rectangle",
+                        "An empty-rectangle candidate pattern links the row and column strong links.",
+                        eliminations=[(index, number)],
+                        involved=empty_rectangle_cells,
+                    )
+            if all(len(candidates[node[0]]) == 2 for node in contradiction_path):
+                record(
+                    "xy-cycle",
+                    "An alternating cycle through bivalue cells contradicts this candidate.",
+                    eliminations=[(index, number)],
+                    involved={node[0] for node in contradiction_path},
+                )
+        forced_path = implication_path(
+            (index, number, False),
+            (index, number, True),
+        )
+        if forced_path and len(forced_path) > 2:
+            record(
+                "aic",
+                f"An alternating inference chain forces candidate {number} in cell {index + 1}.",
+                [(index, number)],
+                involved={node[0] for node in forced_path},
+            )
+            if all(node[1] == number for node in forced_path):
+                record(
+                    "x-cycle",
+                    f"An alternating single-digit cycle forces {number} in cell {index + 1}.",
+                    [(index, number)],
+                    involved={node[0] for node in forced_path},
+                )
+                empty_rectangle_cells = contains_empty_rectangle(forced_path, number)
+                if empty_rectangle_cells:
+                    record(
+                        "empty-rectangle",
+                        "An empty-rectangle candidate pattern links the row and column strong links.",
+                        [(index, number)],
+                        involved=empty_rectangle_cells,
+                    )
+            if all(len(candidates[node[0]]) == 2 for node in forced_path):
+                record(
+                    "xy-cycle",
+                    "An alternating cycle through bivalue cells forces this candidate.",
+                    [(index, number)],
+                    involved={node[0] for node in forced_path},
+                )
+
+    def implication_closure(
+        start: tuple[int, int, bool],
+    ) -> set[tuple[int, int, bool]]:
+        reached = {start}
+        queue = [start]
+        for node in queue:
+            for next_node in implications.get(node, ()):
+                if next_node not in reached:
+                    reached.add(next_node)
+                    queue.append(next_node)
+        return reached
+
+    for index in bivalue:
+        first_number, second_number = sorted(candidates[index])
+        first_consequences = implication_closure((index, first_number, True))
+        second_consequences = implication_closure((index, second_number, True))
+        for target_index, number, is_true in first_consequences & second_consequences:
+            if target_index == index and number in candidates[index]:
+                continue
+            move = [(target_index, number)]
+            record(
+                "forcing-chains",
+                "Both candidates in a bivalue cell force the same consequence.",
+                move if is_true else [],
+                [] if is_true else move,
+                involved={
+                    node[0]
+                    for node in first_consequences | second_consequences
+                },
+            )
+
+    # BUG+1: all unsolved cells are bivalue except one trivalue cell.
+    if not find("bug"):
+        unsolved = list(candidates)
+        tri = [index for index in unsolved if len(candidates[index]) == 3]
+        if len(tri) == 1 and all(len(candidates[index]) == 2 for index in unsolved if index != tri[0]):
+            index = tri[0]
+            for number in candidates[index]:
+                count = sum(number in candidates.get(other, ()) for other in rows[index // 9])
+                count += sum(number in candidates.get(other, ()) for other in columns[index % 9])
+                count += sum(number in candidates.get(other, ()) for other in next(box for box in boxes if index in box))
+                if count % 2 == 1:
+                    record("bug", f"BUG+1 identifies {number} as the value for the trivalue cell.", [(index, number)])
+
+    # Sue de Coq combines an almost-almost-locked intersection with two
+    # disjoint ALS "hooks" from the crossing line and box.
+    for box in boxes:
+        box_set = set(box)
+        for line_name, line in row_units + column_units:
+            intersection = box_set & set(line)
+            if len(intersection) != 3:
+                continue
+            line_cells = [
+                index for index in line
+                if index not in box_set and index in candidates
+            ]
+            box_cells = [
+                index for index in box
+                if index not in intersection and index in candidates
+            ]
+            open_intersection = [
+                index for index in intersection if index in candidates
+            ]
+            for size in (2, 3):
+                for core in combinations(open_intersection, size):
+                    core_digits = set().union(*(candidates[index] for index in core))
+                    if len(core_digits) < size + 2:
+                        continue
+
+                    def hooks(
+                        indexes: list[int],
+                    ) -> list[tuple[tuple[int, ...], set[int]]]:
+                        matches = []
+                        for hook_size in range(1, min(3, len(indexes)) + 1):
+                            for hook in combinations(indexes, hook_size):
+                                digits = set().union(
+                                    *(candidates[index] for index in hook)
+                                )
+                                if (
+                                    len(digits) == hook_size + 1
+                                    and digits <= core_digits
+                                ):
+                                    matches.append((hook, digits))
+                        return matches
+
+                    for line_hook, line_digits in hooks(line_cells):
+                        for box_hook, box_digits in hooks(box_cells):
+                            if (
+                                line_digits & box_digits
+                                or line_digits | box_digits != core_digits
+                                or len(core) + len(line_hook) + len(box_hook)
+                                != len(core_digits)
+                            ):
+                                continue
+                            line_removals = [
+                                (index, number)
+                                for index in line
+                                if index not in set(core) | set(line_hook)
+                                for number in candidates.get(index, set()) & line_digits
+                            ]
+                            box_removals = [
+                                (index, number)
+                                for index in box
+                                if index not in set(core) | set(box_hook)
+                                for number in candidates.get(index, set()) & box_digits
+                            ]
+                            record(
+                                "sue-de-coq",
+                                f"Sue de Coq locks {len(core_digits)} candidates across {line_name} and its box.",
+                                eliminations=line_removals + box_removals,
+                                involved=set(core) | set(line_hook) | set(box_hook),
+                            )
+
+    # Almost-locked sets (ALS) are small cell groups with one more candidate
+    # than cells. Their restricted links support ALS-XZ and ALS-XY-Wing.
+    als_sets: list[tuple[frozenset[int], frozenset[int]]] = []
+    if len(candidates) <= 60:
+        seen_als: set[tuple[int, ...]] = set()
+        for _, unit in units:
+            open_cells = [index for index in unit if index in candidates]
+            for size in range(1, min(3, len(open_cells)) + 1):
+                    for selected in combinations(open_cells, size):
+                        combined = set().union(*(candidates[index] for index in selected))
+                        if len(combined) != size + 1 or selected in seen_als:
+                            continue
+                        seen_als.add(selected)
+                        als_sets.append((frozenset(selected), frozenset(combined)))
+
+        def als_digit_cells(
+            als: frozenset[int],
+            number: int,
+        ) -> set[int]:
+            return {index for index in als if number in candidates[index]}
+
+        restricted_links = []
+        for first_index, (first_cells, first_digits) in enumerate(als_sets):
+            for second_index in range(first_index + 1, len(als_sets)):
+                    second_cells, second_digits = als_sets[second_index]
+                    if first_cells & second_cells:
+                        continue
+                    shared_digits = first_digits & second_digits
+                    for restricted_digit in shared_digits:
+                        first_positions = als_digit_cells(first_cells, restricted_digit)
+                        second_positions = als_digit_cells(second_cells, restricted_digit)
+                        if first_positions and second_positions and all(
+                            second in peer_indices(first)
+                            for first in first_positions
+                            for second in second_positions
+                        ):
+                            restricted_links.append(
+                                (first_index, second_index, restricted_digit)
+                            )
+                            for number in shared_digits - {restricted_digit}:
+                                first_number_cells = als_digit_cells(first_cells, number)
+                                second_number_cells = als_digit_cells(second_cells, number)
+                                moves = [
+                                    (target, number)
+                                    for target in candidates
+                                    if target not in first_cells | second_cells
+                                    and number in candidates[target]
+                                    and all(
+                                        source in peer_indices(target)
+                                        for source in first_number_cells | second_number_cells
+                                    )
+                                ]
+                                record(
+                                    "als-xz",
+                                    f"ALS-XZ uses restricted candidate {restricted_digit} to eliminate {number}.",
+                                    eliminations=moves,
+                                    involved=set(first_cells | second_cells),
+                                )
+
+        if not find("als-xy-wing"):
+            links_by_set: dict[int, list[tuple[int, int]]] = {}
+            for first_set, second_set, restricted_digit in restricted_links:
+                    links_by_set.setdefault(first_set, []).append(
+                        (second_set, restricted_digit)
+                    )
+                    links_by_set.setdefault(second_set, []).append(
+                        (first_set, restricted_digit)
+                    )
+            for middle_set, first_neighbors in links_by_set.items():
+                    for first_set, first_link in first_neighbors:
+                        first_cells, first_digits = als_sets[first_set]
+                        middle_cells, _ = als_sets[middle_set]
+                        for final_set, second_link in links_by_set[middle_set]:
+                            if (
+                                final_set in {first_set, middle_set}
+                                or first_link == second_link
+                            ):
+                                continue
+                            final_cells, final_digits = als_sets[final_set]
+                            if (
+                                first_cells & middle_cells
+                                or middle_cells & final_cells
+                                or first_cells & final_cells
+                            ):
+                                continue
+                            for number in (first_digits & final_digits) - {
+                                first_link,
+                                second_link,
+                            }:
+                                first_number_cells = als_digit_cells(first_cells, number)
+                                final_number_cells = als_digit_cells(final_cells, number)
+                                moves = [
+                                    (target, number)
+                                    for target in candidates
+                                    if target not in first_cells | middle_cells | final_cells
+                                    and number in candidates[target]
+                                    and all(
+                                        source in peer_indices(target)
+                                        for source in first_number_cells | final_number_cells
+                                    )
+                                ]
+                                record(
+                                    "als-xy-wing",
+                                    f"Three ALS groups linked by {first_link} and {second_link} eliminate {number}.",
+                                    eliminations=moves,
+                                    involved=set(first_cells | middle_cells | final_cells),
+                                )
+
+        if not find("death-blossom"):
+            for stem, stem_digits in candidates.items():
+                if len(stem_digits) not in {2, 3}:
+                    continue
+                branch_options = []
+                for stem_digit in sorted(stem_digits):
+                    options = []
+                    for als_cells, als_digits in als_sets:
+                        if stem in als_cells or stem_digit not in als_digits:
+                                continue
+                        digit_cells = als_digit_cells(als_cells, stem_digit)
+                        if digit_cells and all(
+                                index in peer_indices(stem) for index in digit_cells
+                        ):
+                                options.append((als_cells, als_digits))
+                    if not options:
+                        branch_options = []
+                        break
+                    branch_options.append(options[:8])
+                for branches in product(*branch_options) if branch_options else ():
+                    branch_cells = [branch[0] for branch in branches]
+                    if any(
+                        branch_cells[first] & branch_cells[second]
+                        for first, second in combinations(range(len(branches)), 2)
+                    ):
+                        continue
+                    shared_digits = set.intersection(
+                        *(set(branch[1]) for branch in branches)
+                    ) - stem_digits
+                    for number in shared_digits:
+                        source_cells = set().union(
+                                *(als_digit_cells(branch[0], number) for branch in branches)
+                        )
+                        moves = [
+                                (target, number)
+                                for target in candidates
+                                if target not in set().union(*branch_cells)
+                                and target != stem
+                                and number in candidates[target]
+                                and all(source in peer_indices(target) for source in source_cells)
+                        ]
+                        record(
+                                "death-blossom",
+                                f"Each stem candidate links to an ALS branch, eliminating {number}.",
+                                eliminations=moves,
+                                involved={stem, *set().union(*branch_cells)},
+                        )
+
+    # Per-digit templates: enumerate placements respecting every row, column,
+    # and box, then remove candidates absent from all valid templates.
+    if len(candidates) <= 60 and not find("template"):
+        for number in DIGITS:
+            row_options = []
+            for row, unit in enumerate(rows):
+                    fixed = [
+                        index for index in unit
+                        if cells[index]["main"] == number
+                    ]
+                    row_options.append(
+                        fixed
+                        if fixed
+                        else [
+                            index for index in unit
+                            if number in candidates.get(index, ())
+                        ]
+                    )
+            if any(not options for options in row_options):
+                    continue
+            row_order = sorted(range(9), key=lambda row: len(row_options[row]))
+            supported: set[int] = set()
+
+            def visit_template(
+                    offset: int,
+                    used_columns: set[int],
+                    used_boxes: set[int],
+                    chosen: list[int],
+            ) -> None:
+                    if offset == len(row_order):
+                        supported.update(chosen)
+                        return
+                    row = row_order[offset]
+                    for index in row_options[row]:
+                        column = index % 9
+                        box = (index // 27) * 3 + column // 3
+                        if column in used_columns or box in used_boxes:
+                            continue
+                        visit_template(
+                            offset + 1,
+                            used_columns | {column},
+                            used_boxes | {box},
+                            chosen + [index],
+                        )
+
+            visit_template(0, set(), set(), [])
+            if not supported:
+                continue
+            removals = [
+                (index, number)
+                for index in candidates
+                if number in candidates[index] and index not in supported
+            ]
+            record(
+                "template",
+                f"No valid placement template for {number} includes the eliminated candidate(s).",
+                eliminations=removals,
+            )
+            if find("template"):
+                break
+
+    # Search-based solving: trial candidates that lead to a contradiction,
+    # and a bounded solution search for the explicit search techniques.
+    def solve(
+        values: list[int | None],
+        limit: int = 2,
+        node_limit: int = 400,
+    ) -> tuple[list[list[int]], bool]:
+        solutions: list[list[int]] = []
+        visited_nodes = 0
+        search_exhausted = False
+
+        def visit(board: list[int | None]) -> None:
+            nonlocal visited_nodes, search_exhausted
+            visited_nodes += 1
+            if visited_nodes > node_limit:
+                search_exhausted = True
+                return
+            if len(solutions) >= limit:
+                return
+            for index, value in enumerate(board):
+                if value is not None and any(
+                    board[peer] == value for peer in peer_indices(index)
+                ):
+                    return
+            best_index = -1
+            best_values: set[int] | None = None
+            for index, value in enumerate(board):
+                if value is not None:
+                    continue
+                available = DIGITS - {
+                    board[peer] for peer in peer_indices(index) if board[peer] is not None
+                }
+                if not available:
+                    return
+                if best_values is None or len(available) < len(best_values):
+                    best_index, best_values = index, available
+                    if len(best_values) == 1:
+                        break
+            if best_index == -1:
+                solutions.append([int(value) for value in board])
+                return
+            for number in sorted(best_values or ()):
+                board[best_index] = number
+                visit(board)
+                board[best_index] = None
+                if len(solutions) >= limit:
+                    return
+
+        visit(values[:])
+        return solutions, not search_exhausted and len(solutions) < limit
+
+    board = [cell["main"] for cell in cells]
+    has_conflicts = any(
+        board[index] is not None
+        and any(board[peer] == board[index] for peer in peer_indices(index))
+        for index in range(CELL_COUNT)
+    )
+    search_allowed = len(candidates) <= 55
+    if search_allowed and not has_conflicts and not find("nishio"):
+        for index, values in candidates.items():
+            for number in sorted(values):
+                trial = board[:]
+                trial[index] = number
+                trial_solutions, exhaustive = solve(trial, 1, 120)
+                if exhaustive and not trial_solutions:
+                    record("nishio", f"Assuming {number} in cell {index + 1} causes a contradiction.", eliminations=[(index, number)])
+                    break
+            if find("nishio"):
+                break
+    if search_allowed and not has_conflicts:
+        solutions, search_complete = solve(board, 2)
+        if candidates and search_complete and len(solutions) == 1:
+            index = min(candidates, key=lambda item: len(candidates[item]))
+            number = solutions[0][index]
+            if not find("backtracking"):
+                record("backtracking", f"Backtracking finds {number} in cell {index + 1}.", [(index, number)])
+            if not find("brute-force"):
+                record("brute-force", f"Brute force finds {number} in cell {index + 1}.", [(index, number)])
+
+    # Return every technique in the catalogue, including those not currently
+    # applicable, so the selector has a stable backend contract.
+    return [
+        {
+            **technique,
+            "available": technique["id"] in results,
+            "finding": results.get(technique["id"]),
+        }
+        for technique in TECHNIQUES
+    ]
 
 
 def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
@@ -201,9 +1408,18 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
             for number, causes in blinking_helper_causes[index].items()
         }
 
+    tactics = (
+        technique_findings(cells, units)
+        if state["mode"] == "solving"
+        else [
+            {**technique, "available": False, "finding": None}
+            for technique in TECHNIQUES
+        ]
+    )
     return {
         "mode": state["mode"],
         "cells": cells,
+        "techniques": tactics,
         "can_undo": False,
         "can_redo": False,
     }
@@ -365,6 +1581,37 @@ class PuzzleStore:
                     {"index": index, "before": before, "after": after}
                 )
                 self.edit_cursor += 1
+            self._save()
+
+    def import_puzzle_string(self, value: Any) -> None:
+        """Load an 81-character row-major Sudoku string into a blank board."""
+        if not isinstance(value, str):
+            raise ValueError("Enter a Sudoku string containing 81 cells.")
+        normalized = "".join(value.split())
+        if len(normalized) != CELL_COUNT:
+            raise ValueError("A Sudoku string must contain exactly 81 cells.")
+        if any(character not in "0123456789." for character in normalized):
+            raise ValueError("Use digits 1-9 and 0 or . for empty cells.")
+
+        with self.lock:
+            if self.state["mode"] != "data_entry":
+                raise ValueError(
+                    "A Sudoku string can only be imported in data-entry mode."
+                )
+            if any(cell["main"] is not None for cell in self.state["cells"]):
+                raise ValueError(
+                    "A Sudoku string can only be imported into an empty board."
+                )
+
+            self.state["cells"] = [
+                {
+                    "main": int(character) if character in "123456789" else None,
+                    "given": character in "123456789",
+                    "free": [],
+                }
+                for character in normalized
+            ]
+            self._reset_session_edits()
             self._save()
 
     def mark_checkpoint(self, index: Any) -> None:
@@ -571,6 +1818,8 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
         action = payload["action"]
         if action == "set_main":
             self.store.set_main(payload.get("index"), payload.get("number"))
+        elif action == "import_puzzle_string":
+            self.store.import_puzzle_string(payload.get("value"))
         elif action == "toggle_free":
             self.store.toggle_free(payload.get("index"), payload.get("number"))
         elif action == "clear_free":

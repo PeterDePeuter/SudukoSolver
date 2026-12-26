@@ -3,7 +3,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app import PuzzleStore, analyze_state, empty_state, peer_indices
+from app import (
+    TECHNIQUES,
+    PuzzleStore,
+    analyze_state,
+    empty_state,
+    peer_indices,
+    technique_findings,
+)
 
 
 class PuzzleStoreTests(unittest.TestCase):
@@ -130,6 +137,43 @@ class PuzzleStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Given numbers cannot"):
             self.store.set_main(0, 2)
         self.assertEqual(self.store.get_state()["cells"][0]["main"], 1)
+
+    def test_import_puzzle_string_loads_givens_and_accepts_whitespace(self):
+        puzzle = (
+            "530070000600195000098000060800060003400803001700020006"
+            "060000280000419005000080079"
+        )
+        self.assertEqual(len(puzzle), 81)
+        formatted = f"{puzzle[:27]}\n{puzzle[27:]}".replace("0", ".")
+
+        self.store.import_puzzle_string(formatted)
+
+        cells = self.store.get_state()["cells"]
+        self.assertEqual(
+            [cell["main"] for cell in cells[:9]],
+            [5, 3, None, None, 7, None, None, None, None],
+        )
+        self.assertTrue(cells[0]["given"])
+        self.assertFalse(cells[2]["given"])
+        self.assertTrue(all(not cell["free"] for cell in cells))
+
+    def test_import_puzzle_string_rejects_invalid_or_ineligible_import(self):
+        with self.assertRaisesRegex(ValueError, "exactly 81"):
+            self.store.import_puzzle_string("0" * 80)
+        with self.assertRaisesRegex(ValueError, "Use digits"):
+            self.store.import_puzzle_string("x" * 81)
+        self.assertTrue(
+            all(cell["main"] is None for cell in self.store.get_state()["cells"])
+        )
+
+        self.store.set_main(0, 5)
+        with self.assertRaisesRegex(ValueError, "empty board"):
+            self.store.import_puzzle_string("0" * 81)
+        self.assertEqual(self.store.get_state()["cells"][0]["main"], 5)
+
+        self.store.start_solving()
+        with self.assertRaisesRegex(ValueError, "data-entry mode"):
+            self.store.import_puzzle_string("0" * 81)
 
     def test_checkpoint_restores_solving_numbers_but_keeps_givens_and_free_notes(self):
         self.store.set_main(0, 9)
@@ -273,6 +317,118 @@ class StateAnalysisTests(unittest.TestCase):
             result["cells"][8]["blinking_helper_causes"][9],
             list(range(8)),
         )
+        naked_single = next(
+            tactic for tactic in result["techniques"]
+            if tactic["id"] == "naked-single"
+        )
+        self.assertTrue(naked_single["available"])
+        self.assertEqual(
+            naked_single["finding"]["placements"],
+            [{"index": 8, "number": 9}],
+        )
+        self.assertEqual(naked_single["finding"]["targets"], [8])
+        self.assertEqual(
+            naked_single["finding"]["candidates"][0]["linked_cells"],
+            list(range(8)),
+        )
+
+    def test_all_38_techniques_are_grouped_for_the_selector(self):
+        self.assertEqual(len(TECHNIQUES), 38)
+        self.assertEqual(
+            {technique["group"] for technique in TECHNIQUES},
+            {"very-simple", "simple", "advanced", "very-advanced"},
+        )
+
+    def test_naked_pair_reports_only_candidates_it_eliminates(self):
+        cells = [
+            {"main": None, "helpers": []}
+            for _ in range(81)
+        ]
+        cells[0]["helpers"] = [1, 2]
+        cells[1]["helpers"] = [1, 2]
+        cells[2]["helpers"] = [1, 2, 3]
+        units = [
+            (f"row {row + 1}", [row * 9 + column for column in range(9)])
+            for row in range(9)
+        ]
+        units.extend(
+            (
+                f"column {column + 1}",
+                [row * 9 + column for row in range(9)],
+            )
+            for column in range(9)
+        )
+        units.extend(
+            (
+                f"3-by-3 box {box_row},{box_column}",
+                [
+                    (box_row * 3 + row) * 9 + box_column * 3 + column
+                    for row in range(3)
+                    for column in range(3)
+                ],
+            )
+            for box_row in range(3)
+            for box_column in range(3)
+        )
+
+        techniques = technique_findings(cells, units)
+        naked_pair = next(
+            tactic for tactic in techniques
+            if tactic["id"] == "naked-pair"
+        )
+
+        self.assertTrue(naked_pair["available"])
+        self.assertEqual(
+            naked_pair["finding"]["eliminations"],
+            [
+                {"index": 2, "number": 1},
+                {"index": 2, "number": 2},
+            ],
+        )
+
+    def test_x_wing_reports_cover_line_candidate_eliminations(self):
+        cells = [
+            {"main": None, "helpers": []}
+            for _ in range(81)
+        ]
+        for row in (0, 1):
+            for column in (1, 7):
+                cells[row * 9 + column]["helpers"] = [1, 2]
+        cells[2 * 9 + 1]["helpers"] = [1, 3]
+        units = [
+            (f"row {row + 1}", [row * 9 + column for column in range(9)])
+            for row in range(9)
+        ]
+        units.extend(
+            (
+                f"column {column + 1}",
+                [row * 9 + column for row in range(9)],
+            )
+            for column in range(9)
+        )
+        units.extend(
+            (
+                f"3-by-3 box {box_row},{box_column}",
+                [
+                    (box_row * 3 + row) * 9 + box_column * 3 + column
+                    for row in range(3)
+                    for column in range(3)
+                ],
+            )
+            for box_row in range(3)
+            for box_column in range(3)
+        )
+
+        x_wing = next(
+            tactic for tactic in technique_findings(cells, units)
+            if tactic["id"] == "x-wing"
+        )
+
+        self.assertTrue(x_wing["available"])
+        self.assertEqual(
+            x_wing["finding"]["eliminations"],
+            [{"index": 19, "number": 1}],
+        )
 
     def test_candidate_unique_in_a_row_is_marked_for_digit_blinking(self):
         state = empty_state()
@@ -349,6 +505,24 @@ class StateAnalysisTests(unittest.TestCase):
     def test_data_entry_has_no_helper_numbers(self):
         result = analyze_state(empty_state())
         self.assertEqual(result["cells"][0]["helpers"], [])
+
+    def test_solved_board_has_no_backtracking_candidate_to_select(self):
+        solved = (
+            "534678912672195348198342567859761423426853791713924856"
+            "961537284287419635345286179"
+        )
+        state = empty_state()
+        state["mode"] = "solving"
+        for cell, number in zip(state["cells"], solved):
+            cell["main"] = int(number)
+            cell["given"] = True
+
+        result = analyze_state(state)
+
+        self.assertTrue(all(not cell["helpers"] for cell in result["cells"]))
+        techniques = {technique["id"]: technique for technique in result["techniques"]}
+        self.assertFalse(techniques["backtracking"]["available"])
+        self.assertFalse(techniques["brute-force"]["available"])
 
 
 if __name__ == "__main__":

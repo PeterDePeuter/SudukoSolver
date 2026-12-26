@@ -8,6 +8,12 @@ const statusMessage = document.querySelector("#status-message");
 const numberPad = document.querySelector("#number-pad");
 const entryMode = document.querySelector("#entry-mode");
 const candidateDisplay = document.querySelector("#candidate-display");
+const puzzleStringSection = document.querySelector("#puzzle-string-section");
+const puzzleStringToggle = document.querySelector("#puzzle-string-toggle");
+const puzzleStringDisplay = document.querySelector("#puzzle-string-display");
+const puzzleStringOutput = document.querySelector("#puzzle-string-output");
+const puzzleStringEntry = document.querySelector("#puzzle-string-entry");
+const puzzleStringInput = document.querySelector("#puzzle-string-input");
 const givenNumberFill = document.querySelector("#given-number-fill");
 const givenNumberColor = document.querySelector("#given-number-color");
 const enteredNumberColor = document.querySelector("#entered-number-color");
@@ -30,6 +36,80 @@ const clearDialog = document.querySelector("#clear-dialog");
 const historyDialog = document.querySelector("#history-dialog");
 const historyList = document.querySelector("#history-list");
 const emptyHistory = document.querySelector("#empty-history");
+const workspace = document.querySelector(".workspace");
+const layoutToggle = document.querySelector("#layout-toggle");
+const tacticsPanel = document.querySelector("#tactics-panel");
+const techniqueGroups = document.querySelector("#technique-groups");
+const allTechniquesToggle = document.querySelector("#all-techniques");
+const techniqueStatus = document.querySelector("#technique-status");
+const techniqueExplanation = document.querySelector("#technique-explanation");
+const techniqueExplanationTitle = document.querySelector("#technique-explanation-title");
+const techniqueExplanationText = document.querySelector("#technique-explanation-text");
+const TECHNIQUE_GROUP_LABELS = {
+  "very-simple": "Very Simple",
+  simple: "Simple",
+  advanced: "Advanced",
+  "very-advanced": "Very Advanced",
+};
+const TECHNIQUE_DESCRIPTIONS = {
+  "naked-single": "A cell with just one remaining candidate must contain that digit.",
+  "hidden-single": "A digit that can fit in only one cell of a row, column, or box must go there.",
+  "naked-pair": "Two cells in one unit share the same two candidates, removing them from other cells in that unit.",
+  "hidden-pair": "Two digits appear only in the same two cells of a unit, so other candidates can be removed from those cells.",
+  "naked-triple": "Three cells in one unit collectively contain only three candidates; remove those digits from other cells.",
+  "hidden-triple": "Three digits are confined to three cells in a unit; remove other candidates from those cells.",
+  "naked-quad": "Four cells in a unit collectively contain only four candidates; remove those digits from other cells.",
+  "hidden-quad": "Four digits are confined to four cells in a unit; remove other candidates from those cells.",
+  "locked-candidates-1": "Pointing: candidates in a box lie in one row or column, so remove that digit outside the box along that line.",
+  "locked-candidates-2": "Claiming: candidates in a row or column lie in one box, so remove that digit from the rest of the box.",
+  "x-wing": "Two rows (or columns) place a digit in the same two cover lines, allowing eliminations elsewhere.",
+  "xy-wing": "A bivalue pivot sees two bivalue pincers; their shared candidate can be removed from cells seeing both pincers.",
+  "xyz-wing": "A trivalue pivot and two bivalue pincers force their shared candidate out of cells seeing all three.",
+  "w-wing": "Two matching bivalue cells linked by a strong candidate link force an elimination from their shared peers.",
+  "sue-de-coq": "A locked box-line intersection forms complementary candidate groups that constrain the remaining cells.",
+  skyscraper: "Two strong links in parallel rows or columns create endpoints that eliminate a candidate from shared peers.",
+  "two-string-kite": "A row strong link and a column strong link connected through a box create an endpoint elimination.",
+  "turbot-fish": "Two strong links connected by a weak link form a short alternating chain.",
+  "unique-rectangle": "A deadly four-cell pattern is avoided by removing a candidate that would allow two solutions.",
+  "avoidable-rectangle": "A uniqueness pattern involving solved digits prevents a rectangle with multiple solutions.",
+  "x-cycle": "An alternating chain of strong and weak links for one digit produces a placement or elimination.",
+  "xy-cycle": "A loop of bivalue cells passes candidates around the loop to force placements or eliminations.",
+  swordfish: "Three rows (or columns) constrain a digit to the same three cover lines.",
+  jellyfish: "Four rows (or columns) constrain a digit to the same four cover lines.",
+  squirmbag: "Five rows (or columns) constrain a digit to the same five cover lines.",
+  fin: "A finned fish pattern still eliminates candidates in cover lines that see the fin.",
+  "empty-rectangle": "A box candidate pattern and strong links in its row and column create an endpoint elimination.",
+  bug: "In a Bivalue Universal Grave, one extra candidate identifies the value in the single trivalue cell.",
+  "triple-chute": "Three boxes in a band or stack constrain a digit's placements across intersecting lines.",
+  "als-xz": "Two almost-locked sets share a restricted candidate, allowing a second shared candidate elimination.",
+  "als-xy-wing": "Three almost-locked sets connected by restricted candidates force an elimination.",
+  "death-blossom": "A stem links to almost-locked sets whose shared candidates force an elimination.",
+  aic: "An alternating inference chain combines strong and weak candidate links to prove a move.",
+  "forcing-chains": "Follow each candidate assumption through its consequences; a common result or contradiction proves a move.",
+  nishio: "Assume a candidate and follow consequences; if it creates a contradiction, eliminate it.",
+  template: "A digit's valid whole-grid placement patterns identify candidates that cannot occur in any valid pattern.",
+  backtracking: "Try candidate choices recursively, undoing choices that lead to a contradiction.",
+  "brute-force": "Systematically test candidate assignments until a valid completion is found.",
+};
+const DETAILED_TECHNIQUE_DESCRIPTIONS = {
+  "naked-single": "Only one digit remains possible in this cell. The other digits are blocked by existing numbers in its row, column, or 3-by-3 box.",
+  "hidden-single": "This digit may still fit in other units, but within the named row, column, or box it has just one possible cell.",
+  "naked-pair": "Both cells must contain the same two digits, in either order. That uses both digits, so no other cell in their shared unit can contain either one.",
+  "hidden-pair": "These two digits can go only in these two cells. The cells therefore contain the pair, even if they currently show other candidates too.",
+  "locked-candidates-1": "All positions for this digit inside one box line up in a single row or column. The digit must use one of those positions, so it is ruled out from the rest of that line.",
+  "locked-candidates-2": "All positions for this digit in a row or column lie inside one box. The digit must use one of those positions, so it is ruled out from the rest of that box.",
+  "x-wing": "Two rows each restrict this digit to the same two columns. One of the two rows must use each column, so the digit can be removed from those columns in all other rows. The pattern also works with rows and columns reversed.",
+  "xy-wing": "The pivot has candidates X and Y. One pincer has X and Z; the other has Y and Z. If the pivot is X, the Y/Z pincer must be Z; if it is Y, the X/Z pincer must be Z. Either way, Z is in one pincer, so cells seeing both pincers cannot be Z.",
+  "xyz-wing": "The pivot has X, Y, and Z; its two pincers have X/Z and Y/Z. If the pivot is X or Y, the matching pincer must be Z; if it is Z, the pivot itself is Z. A cell seeing all three cannot contain Z.",
+  "w-wing": "The two matching bivalue cells contain the same pair. A strong link means exactly one of two linked cells must contain one candidate; this connects the pair and rules out the other candidate from cells that see both.",
+  "unique-rectangle": "The four corners form two rows, two columns, and exactly two boxes. If all corners could be the same two candidates, those candidates could swap and produce two solutions. The displayed elimination prevents that pattern.",
+  "avoidable-rectangle": "Three already-entered (non-given) numbers form three corners of the swap pattern. The candidate that would complete the pattern would create an alternative solution, so it is removed.",
+  "als-xz": "An almost-locked set (ALS) is a group of N cells with N+1 candidate digits. The restricted link between the two sets means one set must use the linking digit; that forces the other shared digit into a set and removes it from cells seeing both sets.",
+  aic: "Each link says either 'one of these candidates must be true' (strong) or 'these two cannot both be true' (weak). Following alternating links reaches a contradiction for the displayed assumption, proving the move.",
+  "forcing-chains": "Try each candidate in the starting cell as a temporary assumption, then follow what Sudoku rules force. The same result follows from both choices, so that result is certain.",
+};
+const FISH_TERMS =
+  "Fish vocabulary: a unit is a row, column, or 3-by-3 box. A base unit is one of the rows (or columns) where we count possible positions for the digit. The cover units are the crossing columns (or rows) those positions fall in. A cover line is just one of these cover units. Since every base unit needs the digit, the cover lines must contain it within the bases, so it can be removed elsewhere on those lines.";
 
 const NUMBER_APPEARANCE_COOKIE = "sudoku_number_appearance";
 const NUMBER_APPEARANCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -40,10 +120,64 @@ let selectedIndex = null;
 let mutationQueue = Promise.resolve();
 let hoveredHelperCauseIndices = null;
 let temporaryHelperReveal = null;
+let enabledTechniqueIds = null;
+let focusedTechniqueId = null;
+let activeTechnique = null;
+let tacticsLayoutActive = false;
+let puzzleStringVisible = false;
 
 // Convert a zero-based cell index to the row/column label shown in the UI.
 function cellName(index) {
   return `Row ${Math.floor(index / 9) + 1}, column ${(index % 9) + 1}`;
+}
+
+function explanationForTechnique(technique) {
+  const description =
+    DETAILED_TECHNIQUE_DESCRIPTIONS[technique.id] ||
+    TECHNIQUE_DESCRIPTIONS[technique.id] ||
+    technique.name;
+  const parts = [description];
+  if (
+    ["x-wing", "swordfish", "jellyfish", "squirmbag", "fin", "triple-chute"].includes(
+      technique.id,
+    )
+  ) {
+    parts.push(FISH_TERMS);
+  }
+  const finding = technique.finding;
+  if (!finding) return parts.join("\n\n");
+
+  parts.push(`In this puzzle: ${finding.explanation}`);
+  const moves = techniqueMovesForCell(finding, selectedIndex);
+  if (moves.length) {
+    const moveText = moves
+      .map((move) =>
+        move.action === "place"
+          ? `place ${move.number}`
+          : `eliminate candidate ${move.number}`,
+      )
+      .join(" and ");
+    parts.push(`${cellName(selectedIndex)}: ${moveText}.`);
+    const linkedIndices = [
+      ...new Set(moves.flatMap((move) => move.linked_cells || [])),
+    ].sort((first, second) => first - second);
+    if (linkedIndices.length) {
+      const links = linkedIndices.map((index) => {
+        const linkedCell = state.cells[index];
+        if (linkedCell.main === null) return cellName(index);
+        const kind = linkedCell.given ? "given" : "entered";
+        return `${cellName(index)} (contains ${kind} ${linkedCell.main})`;
+      });
+      parts.push(`The linked cells for this move are: ${links.join("; ")}.`);
+    } else {
+      parts.push("This deduction does not rely on any other currently filled cells.");
+    }
+  } else if (finding.targets?.length) {
+    parts.push(
+      "The purple cells are where this technique can act. Select one to see the specific candidate and only the cells linked to that move.",
+    );
+  }
+  return parts.join("\n\n");
 }
 
 // Display an action or network error in the shared status area.
@@ -139,6 +273,25 @@ function showFreeCandidates() {
   }
 }
 
+function getEnabledTechniques() {
+  if (!state?.techniques) return [];
+  return state.techniques.filter(
+    (technique) => enabledTechniqueIds?.has(technique.id),
+  );
+}
+
+function getActiveTechnique() {
+  const enabled = getEnabledTechniques();
+  if (focusedTechniqueId !== null) {
+    return enabled.find((technique) => technique.id === focusedTechniqueId) ?? null;
+  }
+  return enabled.find((technique) => technique.available) ?? null;
+}
+
+function techniqueMovesForCell(finding, index) {
+  return finding?.candidates.filter((candidate) => candidate.index === index) || [];
+}
+
 // Send an action in order with earlier mutations, then render the returned state.
 function request(action, extra = {}) {
   const perform = async () => {
@@ -155,13 +308,45 @@ function request(action, extra = {}) {
       if (Number.isInteger(result.restored_checkpoint_index)) {
         selectedIndex = result.restored_checkpoint_index;
       }
+      if (
+        puzzleStringVisible &&
+        state.mode === "data_entry" &&
+        ["set_main", "import_puzzle_string", "new_puzzle", "clear_attempt"].includes(
+          action,
+        )
+      ) {
+        refreshPuzzleStringOutput();
+      }
       render();
+      return true;
     } catch (error) {
       setStatus(error.message);
+      return false;
     }
   };
   mutationQueue = mutationQueue.then(perform, perform);
   return mutationQueue;
+}
+
+function refreshPuzzleStringOutput() {
+  puzzleStringOutput.value = state.cells
+    .map((cell) => cell.main ?? 0)
+    .join("");
+}
+
+function syncPuzzleStringControls(emptyDataEntryBoard) {
+  const inDataEntry = state.mode === "data_entry";
+  puzzleStringSection.hidden = !inDataEntry;
+  if (!inDataEntry) {
+    puzzleStringVisible = false;
+    puzzleStringOutput.value = "";
+  }
+  puzzleStringDisplay.hidden = !puzzleStringVisible;
+  puzzleStringToggle.textContent = puzzleStringVisible
+    ? "Hide Sudoku string"
+    : "Show Sudoku string";
+  puzzleStringToggle.setAttribute("aria-expanded", String(puzzleStringVisible));
+  puzzleStringEntry.hidden = !emptyDataEntryBoard;
 }
 
 // Build one 3-by-3 candidate grid and attach explanations to blinking digits.
@@ -246,6 +431,16 @@ function renderBoard() {
   highlightHelperCauses([]);
   boardElement.replaceChildren();
   const checkpointByCell = new Map();
+  const finding = tacticsLayoutActive ? activeTechnique?.finding : null;
+  const targetCells = new Set(finding?.targets || []);
+  const selectedIsTarget = targetCells.has(selectedIndex);
+  const linkedCells = new Set(
+    selectedIsTarget
+      ? techniqueMovesForCell(finding, selectedIndex).flatMap(
+          (move) => move.linked_cells || [],
+        )
+      : [],
+  );
   state.checkpoints.forEach((checkpoint) => {
     checkpointByCell.set(checkpoint.index, checkpoint);
   });
@@ -259,6 +454,13 @@ function renderBoard() {
     button.setAttribute("aria-label", `${cellName(index)}${cell.main ? `, ${cell.main}` : ", empty"}${cell.conflict ? ", conflicting number" : ""}`);
     if (selectedIndex === index) button.classList.add("selected");
     if (cell.conflict) button.classList.add("conflict");
+    if (
+      targetCells.has(index) &&
+      (!selectedIsTarget || selectedIndex === index)
+    ) {
+      button.classList.add("technique-target");
+    }
+    if (linkedCells.has(index)) button.classList.add("technique-linked");
     const checkpoint = checkpointByCell.get(index);
     if (checkpoint) {
       button.classList.add(`checkpoint-color-${checkpoint.color}`);
@@ -279,9 +481,7 @@ function renderBoard() {
       });
       button.addEventListener("mouseenter", () => {
         hoveredHelperCauseIndices = [...causeIndices];
-        if (highlightReasonToggle.checked) {
-          highlightHelperCauses(hoveredHelperCauseIndices);
-        }
+        if (highlightReasonToggle.checked) highlightHelperCauses(hoveredHelperCauseIndices);
       });
       button.addEventListener("mouseleave", () => {
         hoveredHelperCauseIndices = null;
@@ -354,10 +554,107 @@ function syncNumberPadAvailability() {
   });
 }
 
+// Render the compact technique selector and mark every currently useful rule.
+function renderTechniquePanel() {
+  const techniques = state.techniques || [];
+  if (enabledTechniqueIds === null) {
+    enabledTechniqueIds = new Set(techniques.map((technique) => technique.id));
+  }
+  techniqueGroups.replaceChildren();
+  Object.entries(TECHNIQUE_GROUP_LABELS).forEach(([groupId, label]) => {
+    const members = techniques.filter((technique) => technique.group === groupId);
+    if (!members.length) return;
+    const section = document.createElement("section");
+    section.className = "technique-group";
+    const heading = document.createElement("h3");
+    heading.textContent = label;
+    const options = document.createElement("div");
+    options.className = "technique-options";
+    members.forEach((technique) => {
+      const row = document.createElement("div");
+      row.className = `technique-option ${technique.available ? "available" : "unavailable"}`;
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.id = `technique-${technique.id}`;
+      checkbox.checked = enabledTechniqueIds.has(technique.id);
+      checkbox.disabled = state.mode !== "solving";
+      checkbox.setAttribute("aria-label", `Enable ${technique.name}`);
+      const focus = document.createElement("button");
+      focus.type = "button";
+      focus.className = "technique-focus";
+      focus.textContent = technique.name;
+      focus.setAttribute("aria-pressed", String(focusedTechniqueId === technique.id));
+      focus.title = TECHNIQUE_DESCRIPTIONS[technique.id] || technique.name;
+      const solves = document.createElement("span");
+      solves.className = "technique-solves";
+      solves.textContent = technique.available ? "NOW" : "";
+      solves.setAttribute("aria-label", technique.available ? "Can solve now" : "");
+      row.append(checkbox, focus, solves);
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) {
+          enabledTechniqueIds.add(technique.id);
+          focusedTechniqueId = technique.id;
+        } else {
+          enabledTechniqueIds.delete(technique.id);
+          if (focusedTechniqueId === technique.id) focusedTechniqueId = null;
+        }
+        render();
+      });
+      focus.addEventListener("click", () => {
+        focusedTechniqueId = technique.id;
+        render();
+      });
+      options.append(row);
+    });
+    section.append(heading, options);
+    techniqueGroups.append(section);
+  });
+  const enabledCount = enabledTechniqueIds.size;
+  allTechniquesToggle.checked = enabledCount === techniques.length;
+  allTechniquesToggle.indeterminate = enabledCount > 0 && enabledCount < techniques.length;
+  if (focusedTechniqueId === null) {
+    focusedTechniqueId =
+      techniques.find(
+        (technique) =>
+          technique.available && enabledTechniqueIds.has(technique.id),
+      )?.id ?? null;
+  }
+  activeTechnique = getActiveTechnique();
+  const focused = techniques.find(
+    (technique) => technique.id === focusedTechniqueId,
+  );
+  if (focused) {
+    techniqueExplanation.hidden = false;
+    techniqueExplanationTitle.textContent = focused.name;
+    techniqueExplanationText.textContent = explanationForTechnique(focused);
+  } else {
+    techniqueExplanation.hidden = true;
+  }
+  if (state.mode !== "solving") {
+    techniqueStatus.textContent = "Start solving to see which techniques apply.";
+  } else if (activeTechnique?.finding) {
+    techniqueStatus.textContent =
+      `Board preview: ${activeTechnique.name}. Green NOW markers show other techniques that can also make progress.`;
+  } else if (focused && !enabledTechniqueIds.has(focused.id)) {
+    techniqueStatus.textContent = `${focused.name} is switched off. Enable it to preview its candidates.`;
+  } else {
+    techniqueStatus.textContent = "No enabled technique currently has a placement or candidate elimination.";
+  }
+}
+
 // Synchronize controls and labels with the latest puzzle state and selection.
 function render() {
   if (!state) return;
+  renderTechniquePanel();
   const solving = state.mode === "solving";
+  const emptyDataEntryBoard =
+    !solving && state.cells.every((cell) => cell.main === null);
+  syncPuzzleStringControls(emptyDataEntryBoard);
+  tacticsPanel.hidden = !tacticsLayoutActive;
+  techniqueExplanation.hidden = !tacticsLayoutActive || !focusedTechniqueId;
+  workspace.classList.toggle("tactics-layout", tacticsLayoutActive);
+  layoutToggle.setAttribute("aria-pressed", String(tacticsLayoutActive));
+  layoutToggle.textContent = tacticsLayoutActive ? "Current Layout" : "Solving Tactics";
   const hintsAndFreeNumbers = candidateDisplay.value === "hints_helpers";
   if (hintsAndFreeNumbers) {
     showReasonToggle.checked = false;
@@ -370,7 +667,8 @@ function render() {
   startSolvingButton.hidden = solving;
   returnToEntryButton.hidden = !solving;
   solveOneButton.hidden =
-    !solving || !state.cells.some((cell) => cell.blinking_helpers.length > 0);
+    !solving ||
+    !state.cells.some((cell) => cell.blinking_helpers.length > 0);
   entryMode.hidden = !solving;
   undoButton.disabled = !state.can_undo;
   redoButton.disabled = !state.can_redo;
@@ -399,7 +697,9 @@ function render() {
   removeMainButton.disabled = !canEditSelected || selectedCell.main === null;
   clearCellFreeButton.disabled = !solving || selectedIndex === null;
   showHelperButton.disabled =
-    !solving || !selectedCell || selectedCell.helpers.length === 0;
+    !solving ||
+    !selectedCell ||
+    selectedCell.helpers.length === 0;
   syncNumberPadAvailability();
   renderBoard();
 }
@@ -418,9 +718,11 @@ function enterBlinkingHelper(index) {
   request("set_main", { index, number: blinkingNumbers[0] });
 }
 
-// Solve the first blinking cell in row-major (top-to-bottom, left-to-right) order.
+// Solve the first blinking cell in row-major order, when unambiguous.
 function solveTopLeftBlinkingCell() {
-  const index = state.cells.findIndex((cell) => cell.blinking_helpers.length > 0);
+  const index = state.cells.findIndex(
+    (cell) => cell.blinking_helpers.length > 0,
+  );
   if (index !== -1) enterBlinkingHelper(index);
 }
 
@@ -529,6 +831,37 @@ document.querySelectorAll('input[name="entry-action"]').forEach((input) => {
 });
 
 // Connect the main controls to their corresponding API actions.
+layoutToggle.addEventListener("click", () => {
+  tacticsLayoutActive = !tacticsLayoutActive;
+  render();
+});
+puzzleStringToggle.addEventListener("click", () => {
+  puzzleStringVisible = !puzzleStringVisible;
+  if (puzzleStringVisible) refreshPuzzleStringOutput();
+  else puzzleStringOutput.value = "";
+  puzzleStringDisplay.hidden = !puzzleStringVisible;
+  puzzleStringToggle.textContent = puzzleStringVisible
+    ? "Hide Sudoku string"
+    : "Show Sudoku string";
+  puzzleStringToggle.setAttribute("aria-expanded", String(puzzleStringVisible));
+});
+document
+  .querySelector("#puzzle-string-import")
+  .addEventListener("click", async () => {
+    const imported = await request("import_puzzle_string", {
+      value: puzzleStringInput.value,
+    });
+    if (imported) puzzleStringInput.value = "";
+  });
+allTechniquesToggle.addEventListener("change", () => {
+  enabledTechniqueIds = new Set(
+    allTechniquesToggle.checked
+      ? state.techniques.map((technique) => technique.id)
+      : [],
+  );
+  focusedTechniqueId = null;
+  render();
+});
 startSolvingButton.addEventListener("click", () => request("start_solving"));
 candidateDisplay.addEventListener("change", () => {
   if (usesHintsDisplay()) {

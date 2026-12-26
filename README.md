@@ -28,10 +28,25 @@ running application session.
 
 ## Use
 
+- In data-entry mode, use **Show Sudoku string** to reveal the current board as
+  81 row-major characters (`0` means empty). On a blank board, paste an
+  81-cell string using `0` or `.` for empty cells; whitespace is ignored.
 - Select a cell, then use the on-screen number pad or press `1`–`9` to enter a
   main number.
 - Candidate notes are hidden by default. Choose **Helpers**, **Free numbers**,
   or a hints display from the **Display** dropdown while solving.
+- Choose **Solving Tactics** in the header to replace the side controls with a
+  four-section technique selector. Each technique can be enabled separately;
+  **All techniques** toggles the full set. Techniques that can make progress
+  now are marked **NOW**. Selecting a technique highlights its target cells;
+  selecting a target highlights the linked cells and shows a cell-specific
+  explanation.
+- The tactics selector includes 38 techniques grouped from very simple to very
+  advanced. Technique focus does not change Helpers, Hints only, Space, or
+  **Solve one**: the displays still show all helper candidates and blinking
+  cells, while the solve actions still use the original blinking-helper data.
+- The compact selector uses multiple columns. The board stays on the left and
+  the focused technique explanation appears beneath it.
 - **Hints only** shows blinking-helper backgrounds without candidate digits and
   keeps the same layout as **Helpers**. **Hints & Free Numbers** also hides
   computed helper digits, but shows your free-number notes over those hint
