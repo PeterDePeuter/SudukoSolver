@@ -33,6 +33,9 @@ behavior.
   actions.
 - Serve current state from `GET /api/state`, saved history from
   `GET /api/history`, and mutations through `POST /api/action`.
+- Skip solving-technique discovery for state requests by default. Run it only
+  when the client explicitly requests technique findings for the tactics view;
+  helper and blinking-candidate calculation remains available on every state.
 - Serve the browser interface from `/` and its JavaScript and stylesheet from
   `/app.js` and `/styles.css`.
 - Support the `set_main`, `toggle_free`, `clear_free`, `clear_all_free`,
@@ -66,6 +69,8 @@ behavior.
   candidate digits, impacted cells, and explanation for each detected move.
 - Calculate technique deductions from backend candidates. Keep technique
   enablement, focus, layout, and display preferences in the frontend.
+- Persist enabled technique IDs in browser storage, including an empty list
+  when the user turns all techniques off.
 - For each blinking helper, return the zero-based indexes of main-number cells
   that cause it to be unique, including candidate blockers for single-candidate
   cells and same-digit blockers for unique unit positions.

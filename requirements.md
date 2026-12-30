@@ -45,6 +45,9 @@ The allocation of behavior between backend and frontend is specified in
   those target cells highlights only the linked cells in a distinct color and
   explains the selected move using the actual candidate and any relevant
   placed numbers.
+- Keep solving-technique discovery off the regular gameplay state-loading path;
+  run it only while requesting technique previews in the Solving Tactics view.
+  Remember enabled/disabled technique selections after refresh.
 - Technique focus must not alter Helpers, Hints only, Space, or **Solve one**.
   Helpers and Hints only retain their all-candidate and all-blinking displays;
   Space and **Solve one** continue to use the original blinking-helper data.

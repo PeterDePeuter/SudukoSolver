@@ -113,6 +113,7 @@ const FISH_TERMS =
 
 const NUMBER_APPEARANCE_COOKIE = "sudoku_number_appearance";
 const NUMBER_APPEARANCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+const ENABLED_TECHNIQUES_STORAGE_KEY = "sudoku_enabled_techniques";
 
 // Keep transient browser state separate from the authoritative backend state.
 let state = null;
@@ -288,6 +289,10 @@ function getActiveTechnique() {
   return enabled.find((technique) => technique.available) ?? null;
 }
 
+function shouldIncludeTechniqueFindings() {
+  return tacticsLayoutActive && enabledTechniqueIds?.size > 0;
+}
+
 function techniqueMovesForCell(finding, index) {
   return finding?.candidates.filter((candidate) => candidate.index === index) || [];
 }
@@ -300,7 +305,11 @@ function request(action, extra = {}) {
       const response = await fetch("/api/action", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, ...extra }),
+        body: JSON.stringify({
+          action,
+          ...extra,
+          include_techniques: shouldIncludeTechniqueFindings(),
+        }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "The action failed.");
@@ -326,6 +335,56 @@ function request(action, extra = {}) {
   };
   mutationQueue = mutationQueue.then(perform, perform);
   return mutationQueue;
+}
+
+function refreshState() {
+  const perform = async () => {
+    try {
+      const includeTechniques = shouldIncludeTechniqueFindings();
+      const response = await fetch(
+        `/api/state?include_techniques=${includeTechniques ? "1" : "0"}`,
+        { cache: "no-store" },
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not refresh puzzle.");
+      state = result;
+      render();
+    } catch (error) {
+      setStatus(error.message);
+    }
+  };
+  mutationQueue = mutationQueue.then(perform, perform);
+  return mutationQueue;
+}
+
+function loadEnabledTechniques(techniques) {
+  try {
+    const stored = localStorage.getItem(ENABLED_TECHNIQUES_STORAGE_KEY);
+    if (stored === null) return new Set(techniques.map((technique) => technique.id));
+    const parsed = JSON.parse(stored);
+    if (
+      !Array.isArray(parsed) ||
+      parsed.some((id) => typeof id !== "string")
+    ) {
+      throw new Error("Saved solving technique settings are invalid.");
+    }
+    const availableIds = new Set(techniques.map((technique) => technique.id));
+    return new Set(parsed.filter((id) => availableIds.has(id)));
+  } catch (error) {
+    setStatus(`Could not load solving technique settings: ${error.message}`);
+    return new Set(techniques.map((technique) => technique.id));
+  }
+}
+
+function saveEnabledTechniques() {
+  try {
+    localStorage.setItem(
+      ENABLED_TECHNIQUES_STORAGE_KEY,
+      JSON.stringify([...enabledTechniqueIds]),
+    );
+  } catch (error) {
+    setStatus(`Could not save solving technique settings: ${error.message}`);
+  }
 }
 
 function refreshPuzzleStringOutput() {
@@ -558,7 +617,7 @@ function syncNumberPadAvailability() {
 function renderTechniquePanel() {
   const techniques = state.techniques || [];
   if (enabledTechniqueIds === null) {
-    enabledTechniqueIds = new Set(techniques.map((technique) => technique.id));
+    enabledTechniqueIds = loadEnabledTechniques(techniques);
   }
   techniqueGroups.replaceChildren();
   Object.entries(TECHNIQUE_GROUP_LABELS).forEach(([groupId, label]) => {
@@ -598,7 +657,9 @@ function renderTechniquePanel() {
           enabledTechniqueIds.delete(technique.id);
           if (focusedTechniqueId === technique.id) focusedTechniqueId = null;
         }
+        saveEnabledTechniques();
         render();
+        if (tacticsLayoutActive) refreshState();
       });
       focus.addEventListener("click", () => {
         focusedTechniqueId = technique.id;
@@ -645,8 +706,8 @@ function renderTechniquePanel() {
 // Synchronize controls and labels with the latest puzzle state and selection.
 function render() {
   if (!state) return;
-  renderTechniquePanel();
   const solving = state.mode === "solving";
+  if (tacticsLayoutActive) renderTechniquePanel();
   const emptyDataEntryBoard =
     !solving && state.cells.every((cell) => cell.main === null);
   syncPuzzleStringControls(emptyDataEntryBoard);
@@ -834,6 +895,7 @@ document.querySelectorAll('input[name="entry-action"]').forEach((input) => {
 layoutToggle.addEventListener("click", () => {
   tacticsLayoutActive = !tacticsLayoutActive;
   render();
+  refreshState();
 });
 puzzleStringToggle.addEventListener("click", () => {
   puzzleStringVisible = !puzzleStringVisible;
@@ -859,8 +921,10 @@ allTechniquesToggle.addEventListener("change", () => {
       ? state.techniques.map((technique) => technique.id)
       : [],
   );
+  saveEnabledTechniques();
   focusedTechniqueId = null;
   render();
+  if (tacticsLayoutActive) refreshState();
 });
 startSolvingButton.addEventListener("click", () => request("start_solving"));
 candidateDisplay.addEventListener("change", () => {

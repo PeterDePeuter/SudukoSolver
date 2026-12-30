@@ -2,6 +2,7 @@ import copy
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from app import (
     TECHNIQUES,
@@ -505,6 +506,25 @@ class StateAnalysisTests(unittest.TestCase):
     def test_data_entry_has_no_helper_numbers(self):
         result = analyze_state(empty_state())
         self.assertEqual(result["cells"][0]["helpers"], [])
+
+    def test_state_analysis_can_skip_techniques_but_keeps_helper_calculations(self):
+        state = empty_state()
+        state["mode"] = "solving"
+        for index, number in enumerate(range(1, 9)):
+            state["cells"][index]["main"] = number
+
+        with patch("app.technique_findings", side_effect=AssertionError):
+            result = analyze_state(state, include_techniques=False)
+
+        self.assertEqual(result["cells"][8]["helpers"], [9])
+        self.assertEqual(result["cells"][8]["blinking_helpers"], [9])
+        self.assertEqual(len(result["techniques"]), len(TECHNIQUES))
+        self.assertTrue(
+            all(
+                not technique["available"] and technique["finding"] is None
+                for technique in result["techniques"]
+            )
+        )
 
     def test_solved_board_has_no_backtracking_candidate_to_select(self):
         solved = (

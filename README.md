@@ -37,8 +37,10 @@ running application session.
   or a hints display from the **Display** dropdown while solving.
 - Choose **Solving Tactics** in the header to replace the side controls with a
   four-section technique selector. Each technique can be enabled separately;
-  **All techniques** toggles the full set. Techniques that can make progress
-  now are marked **NOW**. Selecting a technique highlights its target cells;
+  **All techniques** toggles the full set, and selections persist after refresh.
+  Technique discovery runs only when the tactics view requests it, leaving
+  normal gameplay state loads fast. Techniques that can make progress now are
+  marked **NOW**. Selecting a technique highlights its target cells;
   selecting a target highlights the linked cells and shows a cell-specific
   explanation.
 - The tactics selector includes 38 techniques grouped from very simple to very

@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 
 ROOT = Path(__file__).resolve().parent
@@ -1287,7 +1287,9 @@ def technique_findings(
     ]
 
 
-def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
+def analyze_state(
+    state: dict[str, Any], include_techniques: bool = True
+) -> dict[str, Any]:
     """Derive helper candidates, blink reasons, causes, and conflicts."""
     cells = copy.deepcopy(state["cells"])
     conflicts: set[int] = set()
@@ -1408,14 +1410,16 @@ def analyze_state(state: dict[str, Any]) -> dict[str, Any]:
             for number, causes in blinking_helper_causes[index].items()
         }
 
-    tactics = (
-        technique_findings(cells, units)
-        if state["mode"] == "solving"
-        else [
-            {**technique, "available": False, "finding": None}
-            for technique in TECHNIQUES
-        ]
-    )
+    tactics = [
+        {
+            **technique,
+            "available": False,
+            "finding": None,
+        }
+        for technique in TECHNIQUES
+    ]
+    if include_techniques and state["mode"] == "solving":
+        tactics = technique_findings(cells, units)
     return {
         "mode": state["mode"],
         "cells": cells,
@@ -1484,10 +1488,10 @@ class PuzzleStore:
             if temp_path is not None and temp_path.exists():
                 temp_path.unlink()
 
-    def get_state(self) -> dict[str, Any]:
+    def get_state(self, include_techniques: bool = True) -> dict[str, Any]:
         """Return calculated board state plus undo, redo, and checkpoint metadata."""
         with self.lock:
-            result = analyze_state(self.state)
+            result = analyze_state(self.state, include_techniques)
             result["can_undo"] = self.edit_cursor > 0
             result["can_redo"] = self.edit_cursor < len(self.edit_log)
             result["checkpoints"] = [
@@ -1774,9 +1778,15 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         """Route asset, current-state, and saved-history requests."""
-        path = urlparse(self.path).path
+        request = urlparse(self.path)
+        path = request.path
         if path == "/api/state":
-            self._send_json(200, self.store.get_state())
+            include_techniques = (
+                parse_qs(request.query).get("include_techniques") == ["1"]
+            )
+            self._send_json(
+                200, self.store.get_state(include_techniques=include_techniques)
+            )
         elif path == "/api/history":
             self._send_json(200, {"history": self.store.get_history()})
         elif path in {"/", "/index.html"}:
@@ -1802,8 +1812,15 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
                 payload.get("action"), str
             ):
                 raise ValueError("Invalid action request.")
+            include_techniques = payload.get("include_techniques", False)
+            if type(include_techniques) is not bool:
+                raise ValueError("include_techniques must be a boolean.")
             restored_checkpoint_index = self._perform_action(payload)
-            result = {"state": self.store.get_state()}
+            result = {
+                "state": self.store.get_state(
+                    include_techniques=include_techniques
+                )
+            }
             if restored_checkpoint_index is not None:
                 result["restored_checkpoint_index"] = restored_checkpoint_index
             self._send_json(200, result)
