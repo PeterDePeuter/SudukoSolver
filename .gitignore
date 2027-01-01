@@ -2,6 +2,8 @@
 .sudoku_data.json.tmp
 __pycache__/
 .ftp_password
+.htaccess
+web.config
 localstorage/*.sqlite3
 localstorage/*.sqlite3-*
 localstorage/*.log

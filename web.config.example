@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- EXAMPLE ONLY: IIS does not load this file. Copy to web.config and review
+     the CGI handler, permissions, and application-pool environment settings. -->
+<configuration>
+  <system.webServer>
+    <defaultDocument enabled="true">
+      <files>
+        <clear />
+        <add value="index.py" />
+      </files>
+    </defaultDocument>
+
+    <handlers>
+      <add name="SudokuCgi" path="index.py" verb="*"
+           modules="CgiModule" scriptProcessor="C:\Python311\python.exe|&quot;%s&quot; %s"
+           resourceType="File" requireAccess="Execute" />
+    </handlers>
+
+    <httpErrors existingResponse="PassThrough" />
+
+    <!-- Configure SUDOKU_* environment values on the IIS application pool in
+         applicationHost.config. Do not put credentials in this example. -->
+    <!-- Example names: SUDOKU_PUBLIC_URL, SUDOKU_SMTP_HOST,
+         SUDOKU_SMTP_PORT, SUDOKU_SMTP_FROM, SUDOKU_SMTP_STARTTLS. -->
+  </system.webServer>
+</configuration>

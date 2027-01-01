@@ -1,0 +1,33 @@
+# EXAMPLE ONLY: Apache does not read this file because it does not end in
+# .htaccess. Copy it to .htaccess, then replace every example value.
+
+Options -Indexes
+DirectoryIndex index.py
+
+# Keep private storage and Python source out of HTTP responses.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^localstorage(?:/|$) - [F,NC,L]
+    RewriteRule (^|/)\. - [F,NC,L]
+</IfModule>
+
+<FilesMatch "^(app|accounts|admin_credentials|deploy_ftp)\.py$">
+    Require all denied
+</FilesMatch>
+
+# ICDSoft/suEXEC may require SSL_SUDOKU_* names. Other Apache hosts may use
+# SUDOKU_* names. Replace example.invalid and set real values only in the
+# ignored, server-specific .htaccess file. Never commit that live file.
+SetEnv SSL_SUDOKU_PUBLIC_URL https://example.invalid/
+SetEnv SSL_SUDOKU_SMTP_HOST smtp.example.invalid
+SetEnv SSL_SUDOKU_SMTP_PORT 587
+SetEnv SSL_SUDOKU_SMTP_FROM sender@example.invalid
+SetEnv SSL_SUDOKU_SMTP_STARTTLS true
+# Optional authenticated relay settings:
+# SetEnv SSL_SUDOKU_SMTP_USERNAME replace-me
+# SetEnv SSL_SUDOKU_SMTP_PASSWORD replace-me
+
+# Preserve the route query string while forwarding requests to the CGI entry.
+<IfModule mod_rewrite.c>
+    RewriteRule ^ index.py [L]
+</IfModule>
