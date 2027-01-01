@@ -44,6 +44,13 @@ optionally `SUDOKU_SMTP_PORT` (default `587`), `SUDOKU_SMTP_USERNAME`,
 `SUDOKU_SMTP_PASSWORD`, and `SUDOKU_SMTP_STARTTLS` (default enabled) in the CGI
 process environment. Keep real values out of the repository.
 
+Password sign-in accepts a registered username or email address; quick-code
+sign-in and recovery use the email address. Registration asks for a username
+and email, then emails a one-time link for email verification and initial
+password setup. Successful sign-in returns to gameplay. The account page shows
+login history and offers to attach the anonymous puzzle only when one can be
+attached. Successful sign-out and password-reset flows return to `/`.
+
 For Apache, `.htaccess` sets the current `SSL_SUDOKU_*` values. ICDSoft runs
 CGI through suEXEC, which filters environment variables; the `SSL_` prefix is
 preserved by suEXEC, and the application maps these names back to its
@@ -53,10 +60,13 @@ preserved by suEXEC, and the application maps these names back to its
 placeholders in `web.config` are comments because the current `CgiModule`
 handler does not accept a per-script environment block there. Set the values
 on the IIS application pool in the server's `applicationHost.config` and
-recycle that pool. The account feature reads these settings under both
-servers.
+recycle that pool. `web.config` sets `index.py` as the default document and
+preserves CGI response bodies. The account feature reads these settings under
+both servers.
 
-
+The admin page uses the shared sign-in screen and provides account management,
+including checkbox selection and bulk account deletion. It does not expose SMTP
+diagnostics or CGI environment details.
 
 Create or reset the one private administrator credential file by running
 `python admin_credentials.py` on a machine with filesystem access to the

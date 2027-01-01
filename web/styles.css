@@ -476,7 +476,6 @@ body.account-body [hidden] { display: none !important; }
 .admin-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: #315d82; }
 .admin-table tr:last-child td { border-bottom: 0; }
 .small-button { margin: 2px; padding: 5px 8px; font-size: 12px; }
-
 @media (max-width: 640px) {
   body.account-body { padding: 12px; }
   .account-shell { padding-top: 8px; }

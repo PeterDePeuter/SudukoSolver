@@ -29,7 +29,9 @@ decisions rather than silently replacing them.
 - **Registered user:** A person with a unique username, unique verified email
   address, and password.
 - **Anonymous user:** A synthetic user shown as `anonymous` in reports. Anonymous
-  play does not create an account or a persistent browser identity.
+  play does not create an account. A private browser workspace cookie keeps the
+  current puzzle available in that browser, while reports do not retain a
+  cross-browser anonymous profile.
 - **Browser session:** A server-recognized session with a server-side expiry.
   Its cookie is only a random identifier; counters and permissions are checked
   on the server.
@@ -67,12 +69,13 @@ decisions rather than silently replacing them.
 
 ## 4. Registration and ordinary sign-in
 
-- Registration asks for a username, email address, and password.
+- Registration asks for a username and email address. The user sets the initial
+  password after verifying the email through a one-time link.
 - Usernames are unique without case distinctions and are used as display names.
 - Email addresses are normalized consistently and are unique without case
   distinctions.
-- Sign-in uses the email address. Username remains a unique display name and is
-  not the sign-in identifier.
+- Email remains the identifier for OTP and recovery. Password sign-in currently
+  accepts either the registered email or username, as recorded in Section 17.
 - Registration does not require administrator approval.
 - A new account is not trusted until the person proves control of its email
   address.
@@ -133,6 +136,9 @@ decisions rather than silently replacing them.
   when a newer token is issued.
 - A successful reset increments the user's password-reset count, invalidates
   existing login sessions, and does not sign the user in automatically.
+- After a reset request completes, return the browser to the gameplay start
+  page. After a password is successfully changed through the reset link, also
+  return to the gameplay start page.
 - No frontend password-reset flow exists for the administrator account.
 - Count reset requests in server-side storage using three independent buckets:
   - At most five requests per hour for a server-issued, opaque browser cookie.
@@ -214,6 +220,8 @@ The admin page presents a table with these columns:
 | Puzzles entered | Distinct puzzle definitions created or imported by that user. |
 
 - Admin can search/filter users and view account status and recent activity.
+- Admin user rows have selection checkboxes and a bulk-delete action. Admin
+  sign-in uses the same account sign-in screen with the fixed `admin` username.
 - Admin can disable or delete an account and revoke its sessions.
 - Deleting an account deletes all puzzles owned by that account and revokes
   their access. Independent copies that other users previously saved remain
@@ -353,8 +361,9 @@ sharing remain future work unless separately scoped.
 
 ## 14. Confirmed decisions
 
-- **Confirmed:** Email is the sign-in identifier; username is a unique display
-  name.
+- **Original confirmed decision:** Email is the sign-in identifier; username is
+  a unique display name. Password sign-in was later expanded to accept username
+  too; see Section 17. Email remains the identifier for OTP and recovery.
 - **Confirmed:** The one-hour session timeout slides forward on every user GET
   or POST. Re-authentication is required only after one hour of inactivity.
 - **Confirmed:** “Logged on now” means activity in the last five minutes.
@@ -413,7 +422,9 @@ migration, and compatibility impact.
   machine with filesystem access to create or replace it. The utility prompts
   for the admin email and password, stores only a salted `hashlib.scrypt` hash,
   atomically replaces the file, and changes the credential version to revoke
-  existing admin sessions. `deploy_ftp.py` does not upload this private file.
+  existing admin sessions. `deploy_ftp.py` uploads the salted hash file to the
+  protected `localstorage/admin_credentials.json` path; the plaintext password
+  is never part of the deployment.
 - Email delivery needs deployment environment settings: `SUDOKU_PUBLIC_URL`,
   `SUDOKU_SMTP_HOST`, `SUDOKU_SMTP_PORT` (default 587), `SUDOKU_SMTP_FROM`,
   optional `SUDOKU_SMTP_USERNAME` and `SUDOKU_SMTP_PASSWORD`, and
@@ -454,6 +465,38 @@ migration, and compatibility impact.
 - Puzzle sharing, public catalogs, and collaborative editing remain out of
   scope. Admin user disable and delete are implemented; deletion removes the
   account's puzzle state, history, puzzle metrics, sessions, and auth tokens.
+
+## 17. Account UI and deployment update — 2027-01-01
+
+- Password sign-in accepts a registered username or email address. OTP and
+  password recovery still use email. The account page is also the admin sign-in
+  page; entering the fixed `admin` username uses the separately stored admin
+  credential file.
+- After a successful password or OTP sign-in, a regular user returns to
+  gameplay. Anonymous players see a **Log In** button; signed-in players see
+  their username button. The account page hides sign-in forms for authenticated
+  users, shows their login history, and only offers **Attach anonymous puzzle**
+  when the guest puzzle can be attached without replacing an account puzzle.
+- Sign-out sends its POST to the CGI API and, after any successful 2xx response,
+  the frontend navigates to `/` without waiting for or parsing a JSON response
+  body. This avoids blocking navigation on an incomplete response body.
+- Password-reset requests and successful password changes from reset links
+  return to `/`. Email verification returns to sign-in after the initial
+  password is set.
+- Admin user management uses row checkboxes and bulk deletion. CGI environment
+  display is not part of the admin page.
+- Apache root routing uses `DirectoryIndex index.py` and the existing catch-all
+  rewrite. There is no separate root rewrite that adds a second `route` query
+  parameter; preserving `route=/account` is required for reset links.
+- IIS `web.config` sets `index.py` as the default document and preserves CGI
+  response bodies. CGI environment values belong in the application's IIS
+  application-pool environment variables, not in an active per-script CGI
+  block in `web.config`.
+- On ICDSoft, `.htaccess` uses `SSL_SUDOKU_*` names to survive suEXEC's
+  environment filtering; `accounts.py` maps those names to the application's
+  `SUDOKU_*` settings. The FTP deployment uploads `.htaccess` and the salted
+  admin credential file to `localstorage/`, but does not deploy user, session,
+  or puzzle data.
 
 ## References
 

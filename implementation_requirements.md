@@ -6,15 +6,20 @@ behavior.
 
 ## 1. Component boundaries
 
-- Implement the application backend and `PuzzleStore` in `app.py` using only
-  the Python standard library.
+- Implement Sudoku rules, gameplay transitions, the standalone HTTP server, and
+  `PuzzleStore` in `app.py` using only the Python standard library.
+- Keep `index.py` as the CGI request and response adapter. Put account, mail,
+  authentication, session, and admin service logic in `accounts.py` rather than
+  growing the gameplay module with those concerns.
 - Implement browser interaction and presentation in JavaScript, HTML, and CSS.
 - Treat the Python backend as the authoritative source for puzzle state,
   candidate calculations, conflict detection, undo/redo, checkpoints, and
   persisted history.
 - Do not duplicate Sudoku rule calculations or puzzle-state transitions in
   JavaScript.
-- Implement browser event handling and API communication in `web/app.js`.
+- Implement gameplay browser event handling and API communication in
+  `web/app.js`; implement account and admin page behavior in `web/account.js`
+  and `web/admin.js`.
 - Define the browser controls and dialogs in `web/index.html`, and their layout
   and appearance in `web/styles.css`.
 - Keep the frontend responsible for rendering backend state and translating
@@ -27,8 +32,10 @@ behavior.
 
 ### 2.1 HTTP server and API
 
-- Serve the application page, JavaScript, and stylesheet from the local Python
-  HTTP server.
+- Serve the application page, JavaScript, stylesheet, and gameplay API from the
+  local Python HTTP server in standalone mode. In CGI mode, route the same
+  gameplay behavior through `index.py`, which imports and uses `app.py` without
+  starting a persistent backend process.
 - Provide JSON endpoints for current state, saved puzzle history, and user
   actions.
 - Serve current state from `GET /api/state`, saved history from
@@ -38,6 +45,10 @@ behavior.
   helper and blinking-candidate calculation remains available on every state.
 - Serve the browser interface from `/` and its JavaScript and stylesheet from
   `/app.js` and `/styles.css`.
+- In CGI mode, route the gameplay, account, admin, asset, and JSON API requests
+  through `index.py` using the `route` query parameter. Keep session, cookie,
+  HTTP response, and admin authorization checks in the CGI adapter/service
+  boundary rather than in browser code.
 - Support the `set_main`, `toggle_free`, `clear_free`, `clear_all_free`,
   `import_puzzle_string`, `start_solving`, `clear_attempt`, `new_puzzle`,
   `load_history`, `undo`, `redo`, `mark_checkpoint`, and `restore_checkpoint`
@@ -101,7 +112,13 @@ behavior.
 
 ### 2.4 Persistence and history
 
-- Persist the current puzzle and puzzle-history entries as JSON on disk.
+- In standalone mode, persist the current puzzle and puzzle-history entries as
+  JSON on disk.
+- In CGI mode, persist each private browser/account workspace in SQLite under
+  `localstorage/`; keep account records, authentication sessions, logons,
+  recovery tokens, rate limits, audit events, and puzzle activity there too.
+- Keep account and admin services in `accounts.py`. Do not make standalone
+  `python app.py` depend on the CGI account database or login flow.
 - Write saved state atomically so an interrupted write does not leave a
   partially written data file.
 - Save a history snapshot when solving begins only if its 81-cell given
@@ -229,3 +246,22 @@ behavior.
   keyboard interaction.
 - Keep HTML element identifiers used by JavaScript unique and stable when
   rearranging the page layout.
+
+## 5. CGI account and admin behavior
+
+- Support password sign-in by registered username or email. Quick-code and
+  recovery flows use email. Registration collects username and email, then
+  verifies the email and sets the initial password through a one-time link.
+- Use one shared sign-in screen for users and the fixed `admin` username.
+  Enforce admin authorization in `index.py` on each protected API request.
+- After successful user password or OTP sign-in, return to gameplay. The
+  signed-in account page hides sign-in forms, displays personal logon history,
+  and offers anonymous-puzzle attachment only when it will not overwrite an
+  existing account puzzle.
+- Sign-out sends its POST to the CGI API and navigates to `/` after a successful
+  HTTP response. Do not wait for or require a JSON response body to navigate.
+- After a password-reset request succeeds, return to `/`. After a password is
+  successfully changed from a reset link, also return to `/`; email
+  verification returns to sign-in after the initial password is set.
+- Admin user management includes row-selection checkboxes and bulk deletion.
+  The admin page does not expose CGI environment details.

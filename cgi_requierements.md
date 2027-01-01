@@ -13,8 +13,9 @@ as new sections without changing the decisions already recorded here.
 - Do not require a persistent Python application process in CGI deployments.
 - Keep the application code independent of Apache or Nginx specific request APIs.
 - Use only the Python standard library.
-- Keep each browser's puzzle store private and separate for the initial CGI
-  implementation.
+- Keep anonymous browser workspaces private and separate. Registered accounts
+  have their own persistent workspace so the same puzzle can continue after
+  signing in from another browser.
 
 ## 2. Request lifecycle and routing
 
@@ -44,9 +45,11 @@ as new sections without changing the decisions already recorded here.
   route selection, and construction of the CGI-backed store.
 - CGI persistence uses Python's built-in `sqlite3` module. No package install is
   required.
-- Each persistent browser workspace has a random opaque identifier and its own
-  puzzle state and history rows. One browser workspace cannot load another
-  workspace's puzzle by choosing a URL or request parameter.
+- Each anonymous browser workspace has a random opaque identifier and its own
+  puzzle state and history rows. Each registered account has a separate
+  persistent workspace assigned at registration. Gameplay requests use the
+  signed-in account workspace when authenticated and the guest workspace
+  otherwise. A URL or request parameter cannot select another workspace.
 - A separate browser-session identifier keys the undo/redo timeline and
   checkpoints. The workspace identifier persists across browser restarts so
   the puzzle and history remain available; the session identifier is a
@@ -67,7 +70,8 @@ as new sections without changing the decisions already recorded here.
 ## 4. Cookies and workspace privacy
 
 - `sudoku_workspace` is a random, long-lived, HTTP-only, same-site cookie that
-  selects the browser's private puzzle store.
+  selects the anonymous browser's guest puzzle store. While signed in, gameplay
+  uses the account workspace from the server-validated login session instead.
 - `sudoku_browser_session` is a random, HTTP-only, same-site cookie without a
   persistent expiry. It selects the session-only undo and checkpoint timeline.
 - Set the `Secure` cookie attribute when the CGI environment indicates HTTPS.
@@ -78,9 +82,10 @@ as new sections without changing the decisions already recorded here.
   (`sudoku_recovery_client`) use separate cookies. Login and anonymous activity
   sessions slide forward one hour on requests that use them. Cookies are
   `HttpOnly`, `SameSite=Lax`, and `Secure` under HTTPS.
-- Puzzle stores are private by browser identifier, not protected by an account
-  login. A person with access to a browser's workspace cookie can access that
-  workspace.
+- Anonymous puzzle stores are private by browser identifier. A person with
+  access to that browser's workspace cookie can access its guest workspace.
+  Registered account workspaces are selected by the authenticated server-side
+  login session and can be used across browsers after sign-in.
 - Workspace puzzle/history rows survive browser restarts. Session timeline rows
   may be deleted after a period of inactivity; deleting a timeline never
   deletes the workspace puzzle or history.
@@ -121,6 +126,9 @@ as new sections without changing the decisions already recorded here.
 - `.htaccess` denies `localstorage/`, dotfiles, source files, and backup/database
   files before routing remaining requests to `index.py`. Only `index.py` should
   have the CGI execution permission.
+- `web.config` maps `index.py` to IIS `CgiModule`, sets it as the default
+  document, and preserves the CGI response body with `httpErrors` passthrough.
+  This makes the IIS site root resolve to the gameplay route.
 - The CGI process needs `SUDOKU_PUBLIC_URL` and SMTP environment values for
   registration, password reset, OTP, and admin alerts. See `README.md` for the
   setting names. Deploy the admin credential hash file to protected
@@ -167,7 +175,7 @@ as new sections without changing the decisions already recorded here.
 | Backend | `app.py` | Keeps Sudoku logic shared with standalone mode. |
 | CGI process model | One process per request | No persistent Python service is required. |
 | CGI persistence | SQLite from the Python standard library | Supports process-safe transactions without an extra dependency. |
-| Puzzle ownership | One private persistent workspace per browser | Prevents users from sharing or overwriting one global puzzle. |
+| Puzzle ownership | Anonymous: one private workspace per browser. Registered: one persistent workspace per account. | Keeps guest puzzles separate while allowing registered users to continue across browsers. |
 | Undo/checkpoint lifetime | Browser-session timeline | Keeps the puzzle persistent while resetting transient history on a new browser session. |
 | Initial collaboration | Not enabled | Private workspaces are the current product behavior. |
 
@@ -190,7 +198,43 @@ record the replacement decision and why it changed.
 
 ## 11. Account and admin extension — 2027-01-01
 
-
+- Account logic is in `accounts.py`; `index.py` validates requests and binds
+  authentication to the private SQLite workspace. There is no background
+  application process or scheduled task.
+- Password sign-in accepts either the registered username or email address.
+  Quick-code sign-in uses an email address. Registration asks for username and
+  email; its email link verifies the address and opens the initial password
+  form. Admin sign-in uses the same sign-in screen with the fixed `admin`
+  username.
+- Successful user password and OTP sign-ins return to gameplay. The account
+  page hides sign-in forms for authenticated sessions, shows the user's login
+  history, and offers anonymous-puzzle attachment only when a guest puzzle can
+  be attached without replacing an account puzzle. Sign-out posts to the CGI
+  API, then the frontend navigates to `/` after a successful HTTP response.
+- Password-reset requests return to `/` after the API responds; successful
+  password changes through reset links also return to `/`. Verification links
+  return to the sign-in form after the password is set.
+- The admin page has a tabular user view with row checkboxes and bulk deletion.
+  SMTP and CGI-environment controls are not exposed in the admin page.
+- Account creation uses email verification and initial password setup. Email
+  reset and OTP tokens are one use and expire after 15 minutes. Nine-digit OTPs
+  are stored only as salted hashes and permit five failed entries.
+- Registered sessions slide with a one-hour idle timeout. Anonymous gameplay
+  remains available and is reported as one aggregate `anonymous` row. The admin
+  view reports account logons, completed resets, active sessions, puzzle starts,
+  solves, and entries. Shared-puzzle counts stay zero until sharing is approved
+  and built.
+- Password reset and OTP resend quotas are enforced in SQLite: 5/hour per
+  recovery cookie, 5/hour per email for password reset, and 20/hour per source
+  IP. Exceeded buckets are blocked for 24 hours and trigger an immediate admin
+  email. Failed password/OTP/admin sign-ins have separate cookie/IP buckets;
+  they do not lock an email account.
+- The admin password is provisioned only with `admin_credentials.py` and a
+  protected credential file. `deploy_ftp.py` uploads the salted hash file to
+  `localstorage/admin_credentials.json`; the plaintext password is not part of
+  the deployment. There is no frontend admin reset route.
+- Nginx ignores `.htaccess`. A deployment should use equivalent explicit
+  locations; for example, with `fcgiwrap` and a Unix socket:
 
   ```nginx
   location ^~ /localstorage/ { deny all; }
