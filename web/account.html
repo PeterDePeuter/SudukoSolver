@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account · Sudoku Helper</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/account.js" defer></script>
+  </head>
+  <body class="account-body">
+    <main id="account-app" class="account-shell" data-flow="" data-token="">
+      <header class="account-heading">
+        <div>
+          <h1>Sudoku Helper account</h1>
+          <p class="hint">Sign in to continue your saved puzzles in another browser.</p>
+        </div>
+        <div class="account-header-actions">
+          <button id="header-logout" class="button secondary" type="button" hidden>Sign out</button>
+          <a id="game-link" class="button secondary" href="/">Return to game</a>
+        </div>
+      </header>
+
+      <p id="account-message" class="status-message" role="status" aria-live="polite"></p>
+
+      <section id="signed-in-panel" class="account-panel" hidden>
+        <h2 id="signed-in-title">Signed in</h2>
+        <p id="signed-in-detail"></p>
+        <div id="claim-panel" class="account-actions" hidden>
+          <button id="claim-guest" class="button secondary" type="button">Attach anonymous puzzle</button>
+        </div>
+        <h2>Previous logins</h2>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th scope="col">Signed in</th><th scope="col">Last active</th><th scope="col">Signed out / expiry</th><th scope="col">Status</th></tr></thead>
+            <tbody id="login-history"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="account-forms" class="account-grid" hidden>
+        <section id="login-panel" class="account-panel">
+          <h2>Sign in</h2>
+          <form id="login-form" class="account-form">
+            <label>Username or email <input name="identifier" autocomplete="username" required maxlength="254"></label>
+            <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+            <div class="account-button-row">
+              <button class="button primary" type="submit">Sign In</button>
+              <button id="request-otp" class="button primary" type="button">Email me quick-code</button>
+            </div>
+          </form>
+          <button id="show-register" class="button secondary account-wide-button" type="button">No account yet? Register</button>
+          <p><a href="#password-lost" id="show-password-lost">Password lost?</a></p>
+        </section>
+
+        <section id="otp-panel" class="account-panel" hidden>
+          <h2>Email quick-code</h2>
+          <form id="otp-form" class="account-form">
+            <label>Email <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Nine-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{9}" maxlength="9" required></label>
+            <button class="button primary" type="submit">Sign In</button>
+          </form>
+          <button id="otp-back" class="button secondary" type="button">Back</button>
+        </section>
+
+        <section id="register-panel" class="account-panel" hidden>
+          <h2>Create account</h2>
+          <p class="hint">We’ll email a link to verify your address and set your password. The link expires in 15 minutes.</p>
+          <form id="register-form" class="account-form">
+            <label>Username <input name="username" autocomplete="nickname" minlength="2" maxlength="40" required></label>
+            <label>Email <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <button class="button primary" type="submit">Register</button>
+          </form>
+          <button id="register-back" class="button secondary" type="button">Back to sign in</button>
+        </section>
+
+        <section id="password-lost-panel" class="account-panel" hidden>
+          <h2>Password lost</h2>
+          <p class="hint">If the address belongs to a verified account, we’ll send a reset link.</p>
+          <form id="password-request-form" class="account-form">
+            <label>Email <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <button class="button primary" type="submit">Send reset link</button>
+          </form>
+          <button id="back-to-account" class="button secondary" type="button">Back</button>
+        </section>
+
+        <section id="token-panel" class="account-panel" hidden>
+          <h2 id="token-heading">Set password</h2>
+          <p id="token-description" class="hint"></p>
+          <form id="token-form" class="account-form">
+            <label>New password <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+            <label>Confirm password <input name="confirm" type="password" autocomplete="new-password" minlength="12" required></label>
+            <button class="button primary" type="submit">Save password</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

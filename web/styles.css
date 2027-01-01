@@ -386,6 +386,7 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
   border-radius: 7px;
   font-size: 13px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 .button.primary { background: #176ea8; color: #fff; }
@@ -442,6 +443,49 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 .history-thumbnail-cell:nth-child(n+55):nth-child(-n+72) { border-bottom: 1px solid #c6d0d8; }
 .history-thumbnail-cell:nth-child(n+19):nth-child(-n+27),
 .history-thumbnail-cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #273442; }
+
+/* Account and administration screens work on narrow screens independently of the game board. */
+body.account-body { min-width: 0; padding: 18px; }
+body.account-body [hidden] { display: none !important; }
+.account-shell { width: min(940px, 100%); margin: 0 auto; padding: 18px 0 32px; }
+.account-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 16px; }
+.account-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.account-heading .hint { margin-top: 5px; }
+.account-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; max-width: 520px; margin: 0 auto; }
+.account-panel { min-width: 0; padding: 20px; border: 1px solid #d6dfe6; border-radius: 10px; background: #fff; box-shadow: 0 4px 16px #15212b0d; }
+.account-panel h2 { margin: 0 0 12px; font-size: 19px; }
+.account-panel > p { line-height: 1.5; }
+.account-form { display: grid; gap: 12px; margin: 14px 0; }
+.account-form label, .admin-toolbar label { display: grid; gap: 5px; color: #354451; font-size: 13px; }
+.account-form input, .admin-toolbar input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #becbd5; border-radius: 5px; font: inherit; }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; }
+.account-button-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.account-button-row .button { width: 100%; }
+.account-wide-button { width: 100%; }
+.account-actions p { flex-basis: 100%; margin: 0; color: #566473; line-height: 1.5; }
+.account-footer { margin-top: 18px; font-size: 13px; }
+.status-message:empty { display: none; }
+.status-message:not(.error) { color: #236a3a; }
+.status-message.error { color: #a52c2c; }
+.admin-toolbar { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 14px; }
+.admin-toolbar label { width: min(340px, 100%); }
+.admin-table-wrap { overflow-x: auto; border: 1px solid #d6dfe6; border-radius: 8px; background: #fff; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-table th, .admin-table td { padding: 9px 10px; border-bottom: 1px solid #e3e9ee; text-align: left; vertical-align: middle; white-space: nowrap; }
+.admin-table th { background: #f3f6f8; color: #354451; font-weight: 650; }
+.admin-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: #315d82; }
+.admin-table tr:last-child td { border-bottom: 0; }
+.small-button { margin: 2px; padding: 5px 8px; font-size: 12px; }
+
+@media (max-width: 640px) {
+  body.account-body { padding: 12px; }
+  .account-shell { padding-top: 8px; }
+  .account-heading { align-items: flex-start; flex-direction: column; }
+  .account-heading h1 { font-size: 22px; }
+  .account-header-actions { width: 100%; }
+  .account-button-row { grid-template-columns: 1fr; }
+  .admin-toolbar { align-items: stretch; flex-direction: column; }
+}
 
 /* Blink candidate and conflicting digits without animating their cell. */
 @keyframes candidate-blink { 50% { opacity: 0.22; } }

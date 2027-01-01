@@ -1,3 +1,9 @@
 .sudoku_data.json
 .sudoku_data.json.tmp
 __pycache__/
+.ftp_password
+localstorage/*.sqlite3
+localstorage/*.sqlite3-*
+localstorage/*.log
+localstorage/admin_credentials.json*
+localstorage/.admin_credentials_*.tmp

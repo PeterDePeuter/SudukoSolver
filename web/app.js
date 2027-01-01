@@ -3,6 +3,7 @@
 // Cache the page elements that rendering and event handlers update.
 const boardElement = document.querySelector("#board");
 const modeLabel = document.querySelector("#mode-label");
+const accountLink = document.querySelector("#account-link");
 const selectionLabel = document.querySelector("#selection-label");
 const statusMessage = document.querySelector("#status-message");
 const numberPad = document.querySelector("#number-pad");
@@ -307,6 +308,14 @@ function appUrl(path, query = {}) {
   return `${cgiEndpoint}?${params.toString()}`;
 }
 
+function syncAccountStatus(account) {
+  if (!accountLink || !account) return;
+  accountLink.textContent = account.principal === "anonymous" ? "Log In" : account.username;
+  accountLink.href = appUrl("/account");
+}
+
+syncAccountStatus(window.SUDOKU_ACCOUNT);
+
 function techniqueMovesForCell(finding, index) {
   return finding?.candidates.filter((candidate) => candidate.index === index) || [];
 }
@@ -326,8 +335,12 @@ function request(action, extra = {}) {
         }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "The action failed.");
+      if (!response.ok) {
+        if (result.session_expired) syncAccountStatus({ username: "anonymous" });
+        throw new Error(result.error || "The action failed.");
+      }
       state = result.state;
+      syncAccountStatus(result.account);
       if (Number.isInteger(result.restored_checkpoint_index)) {
         selectedIndex = result.restored_checkpoint_index;
       }
@@ -362,8 +375,12 @@ function refreshState() {
         { cache: "no-store" },
       );
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not refresh puzzle.");
+      if (!response.ok) {
+        if (result.session_expired) syncAccountStatus({ username: "anonymous" });
+        throw new Error(result.error || "Could not refresh puzzle.");
+      }
       state = result;
+      syncAccountStatus(result.account);
       render();
     } catch (error) {
       setStatus(error.message);

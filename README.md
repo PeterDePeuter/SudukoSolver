@@ -26,6 +26,57 @@ The active puzzle and puzzle history are saved to `.sudoku_data.json` beside
 `app.py` by default. Undo and redo stacks intentionally exist only in the
 running application session.
 
+## CGI deployment
+
+`index.py` is a CGI entry point that imports `app.py` and handles each request
+without a persistent Python backend process. Its private per-browser puzzle
+stores use SQLite from Python's standard library. See
+[cgi_requierements.md](./cgi_requierements.md) for the CGI routing, cookie,
+storage, and web-server integration design. Apache can run the script as CGI;
+Nginx needs a CGI adapter such as `fcgiwrap`. The account and admin pages are
+available in CGI mode; `python app.py` keeps its existing standalone gameplay
+and JSON persistence behavior.
+
+CGI account features need a configured SMTP relay and the canonical HTTPS CGI
+URL in `SUDOKU_PUBLIC_URL` (for example, `https://your-host/index.py`). Set
+`SUDOKU_SMTP_HOST`, `SUDOKU_SMTP_FROM`, and
+optionally `SUDOKU_SMTP_PORT` (default `587`), `SUDOKU_SMTP_USERNAME`,
+`SUDOKU_SMTP_PASSWORD`, and `SUDOKU_SMTP_STARTTLS` (default enabled) in the CGI
+process environment. Keep real values out of the repository.
+
+For Apache, `.htaccess` sets the current `SSL_SUDOKU_*` values. ICDSoft runs
+CGI through suEXEC, which filters environment variables; the `SSL_` prefix is
+preserved by suEXEC, and the application maps these names back to its
+`SUDOKU_*` settings. Keep any real SMTP password in the server copy of
+`.htaccess` only. For other Apache hosts, the application also accepts plain
+`SUDOKU_*` names. For IIS, the
+placeholders in `web.config` are comments because the current `CgiModule`
+handler does not accept a per-script environment block there. Set the values
+on the IIS application pool in the server's `applicationHost.config` and
+recycle that pool. The account feature reads these settings under both
+servers.
+
+
+
+Create or reset the one private administrator credential file by running
+`python admin_credentials.py` on a machine with filesystem access to the
+deployment data directory. It prompts for the admin email and password and
+stores only a salted scrypt hash in `localstorage/admin_credentials.json`.
+To check a password against the file without echoing it, run
+`python admin_credentials.py --check` on the same machine and with the same
+`SUDOKU_ADMIN_CREDENTIALS` setting as the CGI process.
+The FTP deploy script transfers that credential file to the server's
+`localstorage/` directory. User, session, and puzzle data stay in
+`localstorage/sudoku_cgi.sqlite3` and are not part of deployments.
+
+If IIS returns HTTP 500, `web.config` asks IIS to preserve the CGI response so
+the app's JSON error can be seen. Detailed Python tracebacks are appended to
+`localstorage/cgi_errors.log`; the log contains exception details, so read it
+on the server and keep the directory inaccessible over HTTP. The IIS
+application-pool identity needs write permission to `localstorage/` for the
+database and this diagnostic log. The password, request body, and cookies are
+not written to this log.
+
 ## Use
 
 - In data-entry mode, use **Show Sudoku string** to reveal the current board as

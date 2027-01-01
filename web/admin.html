@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Administration · Sudoku Helper</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin.js" defer></script>
+  </head>
+  <body class="account-body">
+    <main id="admin-app" class="account-shell">
+      <header class="account-heading">
+        <div>
+          <h1>Administration</h1>
+          <p class="hint">Account and activity overview</p>
+        </div>
+        <div class="account-header-actions">
+          <button id="admin-logout" class="button secondary" type="button">Sign out</button>
+          <a id="admin-game-link" class="button secondary" href="/">Return to game</a>
+        </div>
+      </header>
+      <p id="admin-message" class="status-message" role="status" aria-live="polite"></p>
+
+      <section id="admin-dashboard" hidden>
+        <div class="admin-toolbar">
+          <label>Filter users <input id="user-filter" type="search" placeholder="Name or email"></label>
+          <button id="delete-selected" class="button danger" type="button" disabled>Delete selected users</button>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th scope="col"><input id="select-visible-users" type="checkbox" aria-label="Select visible users"></th>
+                <th scope="col">Username</th>
+                <th scope="col">Email</th>
+                <th scope="col">Logon count</th>
+                <th scope="col">Password reset count</th>
+                <th scope="col">Logged on now</th>
+                <th scope="col">Saved puzzles shared</th>
+                <th scope="col">Puzzles played</th>
+                <th scope="col">Puzzles solved</th>
+                <th scope="col">Puzzles entered</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

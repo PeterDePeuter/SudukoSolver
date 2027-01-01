@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 from itertools import combinations
 from itertools import product
 import json
 import logging
 import os
+import secrets
 import sqlite3
 import tempfile
 import threading
@@ -1775,10 +1777,17 @@ class PuzzleStore:
 class CGIPuzzleStore(PuzzleStore):
     """SQLite-backed private puzzle state for one CGI workspace and session."""
 
-    def __init__(self, path: Path, workspace_id: str, session_id: str):
+    def __init__(
+        self,
+        path: Path,
+        workspace_id: str,
+        session_id: str,
+        write_transaction: bool = True,
+    ):
         self.path = path
         self.workspace_id = workspace_id
         self.session_id = session_id
+        self._write_transaction = write_transaction
         self.lock = threading.RLock()
         self._connection = None
         self._transaction_open = False
@@ -1804,10 +1813,33 @@ class CGIPuzzleStore(PuzzleStore):
             "checkpoints_json TEXT NOT NULL, next_checkpoint_number INTEGER NOT NULL, "
             "updated_at TEXT NOT NULL)"
         )
-        connection.execute("BEGIN IMMEDIATE")
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS puzzle_attempts ("
+            "id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, started_at REAL NOT NULL, "
+            "solved_at REAL, givens_signature TEXT NOT NULL)"
+        )
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS puzzle_events ("
+            "id INTEGER PRIMARY KEY, workspace_id TEXT NOT NULL, event_type TEXT NOT NULL, "
+            "event_key TEXT NOT NULL, created_at REAL NOT NULL, "
+            "UNIQUE(workspace_id, event_type, event_key))"
+        )
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS active_attempts ("
+            "workspace_id TEXT PRIMARY KEY, attempt_id TEXT NOT NULL)"
+        )
+        connection.execute("BEGIN IMMEDIATE" if write_transaction else "BEGIN")
         self._connection = connection
         self._transaction_open = True
         try:
+            if write_transaction:
+                expired_before = (
+                    datetime.now(timezone.utc) - timedelta(days=45)
+                ).isoformat(timespec="seconds")
+                connection.execute(
+                    "DELETE FROM browser_sessions WHERE updated_at < ?",
+                    (expired_before,),
+                )
             self._load_sqlite()
         except Exception:
             self.close(commit=False)
@@ -1891,6 +1923,71 @@ class CGIPuzzleStore(PuzzleStore):
         with self.lock:
             self._save()
 
+    def start_solving(self) -> None:
+        """Record a distinct entered puzzle and a new solving attempt."""
+        with self.lock:
+            signature = self._given_signature(self.state)
+            signature_key = json.dumps(signature, separators=(",", ":"))
+            signature_hash = hashlib.sha256(
+                signature_key.encode("utf-8")
+            ).hexdigest()
+            is_new_puzzle = all(
+                self._given_signature(entry["state"]) != signature
+                for entry in self.history
+            )
+            super().start_solving()
+            stamp = datetime.now(timezone.utc).timestamp()
+            if is_new_puzzle:
+                self._connection.execute(
+                    "INSERT OR IGNORE INTO puzzle_events(workspace_id,event_type,event_key,created_at) "
+                    "VALUES(?,'puzzle_entered',?,?)",
+                    (self.workspace_id, signature_hash, stamp),
+                )
+            attempt_id = secrets.token_urlsafe(18)
+            self._connection.execute(
+                "INSERT INTO puzzle_attempts(id,workspace_id,started_at,givens_signature) VALUES(?,?,?,?)",
+                (attempt_id, self.workspace_id, stamp, signature_hash),
+            )
+            self._connection.execute(
+                "INSERT INTO puzzle_events(workspace_id,event_type,event_key,created_at) "
+                "VALUES(?,'attempt_started',?,?)",
+                (self.workspace_id, attempt_id, stamp),
+            )
+            self._connection.execute(
+                "INSERT INTO active_attempts(workspace_id,attempt_id) VALUES(?,?) "
+                "ON CONFLICT(workspace_id) DO UPDATE SET attempt_id=excluded.attempt_id",
+                (self.workspace_id, attempt_id),
+            )
+
+    def set_main(self, index: Any, number: Any) -> None:
+        """Record the first valid completion of the active CGI attempt."""
+        with self.lock:
+            super().set_main(index, number)
+            if self.state["mode"] != "solving" or any(
+                cell["main"] is None for cell in self.state["cells"]
+            ):
+                return
+            analysis = analyze_state(self.state, include_techniques=False)
+            if any(cell["conflict"] for cell in analysis["cells"]):
+                return
+            active = self._connection.execute(
+                "SELECT attempt_id FROM active_attempts WHERE workspace_id=?",
+                (self.workspace_id,),
+            ).fetchone()
+            if not active:
+                return
+            stamp = datetime.now(timezone.utc).timestamp()
+            changed = self._connection.execute(
+                "UPDATE puzzle_attempts SET solved_at=? WHERE id=? AND solved_at IS NULL",
+                (stamp, active[0]),
+            ).rowcount
+            if changed:
+                self._connection.execute(
+                    "INSERT OR IGNORE INTO puzzle_events(workspace_id,event_type,event_key,created_at) "
+                    "VALUES(?,'puzzle_solved',?,?)",
+                    (self.workspace_id, active[0], stamp),
+                )
+
     def close(self, commit: bool = True) -> None:
         """Finish the request transaction and close its SQLite connection."""
         if self._connection is None:
@@ -1898,7 +1995,8 @@ class CGIPuzzleStore(PuzzleStore):
         try:
             if self._transaction_open:
                 if commit:
-                    self._save()
+                    if self._write_transaction:
+                        self._save()
                     self._connection.commit()
                 else:
                     self._connection.rollback()
