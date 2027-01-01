@@ -141,7 +141,7 @@ decisions rather than silently replacing them.
   return to the gameplay start page.
 - No frontend password-reset flow exists for the administrator account.
 - Count reset requests in server-side storage using three independent buckets:
-  - At most five requests per hour for a server-issued, opaque browser cookie.
+  - At most five requests per hour for a server-issued, opaque recovery cookie.
   - At most twenty requests per hour for the request source IP.
 - Add a separate per-email reset-send limit of five requests per hour, in
   addition to the cookie and IP limits.
@@ -166,10 +166,10 @@ decisions rather than silently replacing them.
 - The requested IP-wide 24-hour lockout can affect many people behind one proxy.
   Keep that consequence visible in the user-facing wait message and admin
   report. A later policy may use progressive throttling instead.
-- OTP resend requests use the same rate limits as the other recovery actions:
-  five per hour per server-issued cookie and twenty per hour per source IP.
-  Exceeding an OTP limit blocks OTP resend requests from that bucket for 24
-  hours. Password login, password reset, and anonymous play remain available.
+- OTP login-code email requests are limited to ten per hour per server-issued
+  recovery cookie and eighty per hour per source IP. Exceeding an OTP limit
+  blocks OTP email requests from that bucket for 24 hours. Password login,
+  password reset, and anonymous play remain available.
 - OTP limit exceedances are logged and immediately emailed to the administrator
   under the same notification rule as password-reset limit exceedances.
 
@@ -378,9 +378,10 @@ sharing remain future work unless separately scoped.
   Users may also choose a nine-digit, one-time email OTP to log in. An OTP
   expires after 15 minutes or when replaced by a newly generated code, and is
   invalidated after five failed entries.
-- **Confirmed:** OTP resends are limited to five per hour per cookie and twenty
-  per hour per source IP. Exceeding either limit blocks OTP resends from that
-  bucket for 24 hours, without blocking password login or anonymous play.
+- **Confirmed:** OTP login-code email requests are limited to ten per hour per
+  recovery cookie and eighty per hour per source IP. Exceeding either limit
+  blocks OTP email requests from that bucket for 24 hours, without blocking
+  password login or anonymous play.
 - **Confirmed:** No external dependencies. Use standard-library password
   hashing.
 - **Confirmed:** Account deletion removes all puzzles owned by the account.
@@ -442,11 +443,12 @@ migration, and compatibility impact.
   reset, account disablement, administrator credential replacement, or account
   deletion.
 - Recovery quotas are 5 per hour per recovery cookie and 5 per hour per email
-  for password reset, plus 20 per hour per source IP. OTP resends use 5 per
-  hour per cookie and 20 per hour per IP. Exceeded buckets are blocked for 24
-  hours. Password, OTP, and admin-login failures use 10 per hour per cookie
-  and 30 per hour per IP; those buckets block sign-in attempts for one hour and
-  never lock an account by email. Anonymous gameplay remains available.
+  for password reset, plus 20 per hour per source IP. OTP login-code emails
+  allow 10 per hour per recovery cookie and 80 per hour per IP. Exceeded
+  buckets are blocked for 24 hours. Password, OTP, and admin-login failures
+  use 10 per hour per cookie and 30 per hour per IP; those buckets block
+  sign-in attempts for one hour and never lock an account by email. Anonymous
+  gameplay remains available.
 - The `logged on now` view uses the approved five-minute activity window.
   Puzzle entry, attempt start, and valid completion events are recorded
   idempotently. `Saved puzzles shared` reports zero until sharing is separately
@@ -497,6 +499,21 @@ migration, and compatibility impact.
   `SUDOKU_*` settings. The FTP deployment uploads `.htaccess` and the salted
   admin credential file to `localstorage/`, but does not deploy user, session,
   or puzzle data.
+
+## 18. Account e-mail throttling update — 2027-01-01
+
+- **Goal:** Limit repeated password-reset and OTP login-code e-mails.
+- **Decision:** Keep password-reset limits at five per hour per recovery
+  cookie, five per hour per email address, and twenty per hour per source IP.
+  Set OTP login-code e-mail limits to ten per hour per recovery cookie and
+  eighty per hour per source IP. Existing 24-hour bucket blocks and admin
+  notifications remain in effect.
+- **Affected requirements:** Section 6 and the account implementation record.
+- **Data/API changes:** None; use the existing server-side rate-limit buckets.
+- **Migration:** None. Previously blocked OTP buckets remain blocked until
+  their recorded block expires.
+- **Compatibility impact:** OTP e-mail requests now allow the higher limits;
+  password-reset limits are unchanged.
 
 ## References
 

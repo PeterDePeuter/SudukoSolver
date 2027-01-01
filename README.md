@@ -1,5 +1,7 @@
 # Sudoku Helper
 
+Use the deployed Sudoku Helper at [sudoku.depeuter.org](https://sudoku.depeuter.org).
+
 A dependency-free Sudoku assistant with a Python standard-library HTTP server.
 It calculates candidates and flags conflicts, but never fills in a solution
 automatically.

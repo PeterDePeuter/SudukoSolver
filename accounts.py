@@ -46,7 +46,7 @@ RECOVERY_LIMITS = {
     "email": (5, 60 * 60),
     "ip": (20, 60 * 60),
 }
-OTP_LIMITS = {"cookie": (5, 60 * 60), "ip": (20, 60 * 60)}
+OTP_LIMITS = {"cookie": (10, 60 * 60), "ip": (80, 60 * 60)}
 LOGIN_LIMITS = {"cookie": (10, 60 * 60), "ip": (30, 60 * 60)}
 LOGIN_BLOCK_SECONDS = 60 * 60
 SECURITY_EVENT_RETENTION_SECONDS = 90 * 24 * 60 * 60

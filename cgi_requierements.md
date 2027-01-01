@@ -226,11 +226,12 @@ record the replacement decision and why it changed.
   view reports account logons, completed resets, active sessions, puzzle starts,
   solves, and entries. Shared-puzzle counts stay zero until sharing is approved
   and built.
-- Password reset and OTP resend quotas are enforced in SQLite: 5/hour per
-  recovery cookie, 5/hour per email for password reset, and 20/hour per source
-  IP. Exceeded buckets are blocked for 24 hours and trigger an immediate admin
-  email. Failed password/OTP/admin sign-ins have separate cookie/IP buckets;
-  they do not lock an email account.
+- Password reset quotas are enforced in SQLite: 5/hour per recovery cookie,
+  5/hour per email, and 20/hour per source IP. OTP login-code email requests
+  allow 10/hour per recovery cookie and 80/hour per source IP. Exceeded buckets
+  are blocked for 24 hours and trigger an immediate admin email. Failed
+  password/OTP/admin sign-ins have separate cookie/IP buckets; they do not lock
+  an email account.
 - The admin password is provisioned only with `admin_credentials.py` and a
   protected credential file. `deploy_ftp.py` uploads the salted hash file to
   `localstorage/admin_credentials.json`; the plaintext password is not part of
