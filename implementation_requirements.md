@@ -24,18 +24,31 @@ behavior.
   and appearance in `web/styles.css`.
 - Keep the frontend responsible for rendering backend state and translating
   user actions into backend requests.
-- Implement the header's **Sudoku Helper on GitHub** link in the frontend HTML
-  and style it with the other header actions. It must open
+- Implement the header's **Github** link in the frontend HTML and style it with
+  the other header actions. It must open
   `https://github.com/PeterDePeuter/SudukoSolver`.
+- Render the header account link as an inline-flex button so its font and
+  alignment match the other ribbon actions. Use 14px text for action buttons
+  and consistent button typography; preserve the larger number-pad digits.
+- Use a rightmost gear icon button to open and close the Workflow and
+  appearance panel. Keep its accessible name and `aria-expanded` state in sync;
+  use an inline SVG with `currentColor` so the icon remains visible when the
+  button colors invert while the panel is open. Match the other ribbon buttons'
+  height.
+- Make Responsive the default layout. Show the Responsive/Frozen checkbox only
+  on recognized PC platforms; force Responsive and hide the checkbox on other
+  devices. Restore explicit PC choices from browser storage.
+- Hide the application title in Responsive, use the compact **Github** link,
+  and label the tactics switch **Tactics** / **Play** according to its action.
 
 ## 2. Python backend
 
 ### 2.1 HTTP server and API
 
-- Serve the application page, JavaScript, stylesheet, and gameplay API from the
-  local Python HTTP server in standalone mode. In CGI mode, route the same
-  gameplay behavior through `index.py`, which imports and uses `app.py` without
-  starting a persistent backend process.
+- Serve the application page, JavaScript, stylesheet, and gameplay
+  API from the local Python HTTP server in standalone mode. In CGI mode, route
+  the same gameplay behavior through `index.py`, which imports and uses
+  `app.py` without starting a persistent backend process.
 - Provide JSON endpoints for current state, saved puzzle history, and user
   actions.
 - Serve current state from `GET /api/state`, saved history from
@@ -141,6 +154,15 @@ behavior.
   not during solving gameplay. Show an import field only when the board is
   empty in data-entry mode, and submit imports through `request`.
 - Render the 9-by-9 board and all 81 cells from the state returned by Python.
+- Size main numbers and candidate digits relative to the rendered board. Fill
+  empty cells with a full-cell 3-by-3 candidate grid; fit free notes in the
+  lower cell area when a main number is also present.
+- Render **Solve one** in the right-side controls above the Main number/Free
+  number radio choices. Keep those choices accessible as a named group without
+  a visible group heading.
+- Keep the layout-mode checkbox PC-only and Responsive by default; hide the
+  checkbox and force Responsive on other devices. Hide the title in Responsive
+  while retaining the current puzzle-mode status.
 - In Hidden and Helpers displays, center entered solving numbers in the full
   cell using the same large font size as given numbers.
 - Put the **Display** label to the left of its dropdown on the same line, and
@@ -196,9 +218,11 @@ behavior.
 - Render conflict indication, selected-cell state, checkpoint borders, mode
   labels, undo/redo availability, checkpoint status, and history dialogs from
   backend state.
-- Render the alternate Solving Tactics layout with all technique checkboxes,
+- Render the alternate tactics layout with all technique checkboxes,
   an all-techniques switch, current-availability markers, focused explanation,
   target-cell highlights, and selected-target linked-cell highlights.
+- Use **Tactics** on the header control to enter that layout and **Play** to
+  return to the puzzle.
 - Keep technique previews separate from standard helper rendering and solve
   actions. Helpers and Hints only continue to use all backend helper candidates
   and blinking singles, while Space and **Solve one** continue to use the
@@ -212,18 +236,21 @@ behavior.
 
 - Use `request` to serialize and send mutations, and `selectedNumber` to route
   mouse number-pad entry according to the selected entry mode.
-- Route keyboard digits according to the selected Number entry action. Allow
+- Route keyboard digits according to the selected entry-mode radio. Allow
   free-number keyboard entry, including Shift-plus-digit, to toggle notes in
   occupied cells and givens without changing their main numbers.
 - Make free-number notes visible after keyboard entry. Keep Hints & Free Numbers
   selected and preserve its hint backgrounds when notes are entered.
-- Allow digit key events while a Number entry action radio has focus; leave its
+- Allow digit key events while an entry-mode radio has focus; leave its
   arrow-key and Space-key interactions to the radio control.
 - On Space, enter a selected cell's helper only when exactly one digit blinks;
   otherwise show an explanatory message when multiple digits blink.
 - Show **Solve one** only when a blinking helper exists. Choose the topmost,
   then leftmost blinking cell and enter its digit only when unambiguous;
   otherwise report the ambiguity without changing the board.
+- Place the **Solve one** button in the right-side controls above the entry-mode
+  radios. Give the Main number/Free number radio group an accessible name but
+  no visible heading.
 - Maintain the currently selected cell in the browser and move selection and
   focus with mouse clicks and arrow keys without wrapping at board edges.
 - Provide mouse and keyboard entry for main numbers and free numbers, following

@@ -12,15 +12,21 @@ Requires Python 3.10 or later; there are no packages to install.
 python app.py
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in a desktop browser. To use
-a different port or persistence file:
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in a browser. Responsive
+is the default layout. On recognized PC platforms, use the Responsive checkbox
+to switch between Responsive and Frozen; the explicit choice is saved in that
+browser. Other devices always use Responsive. To use a different port or
+persistence file:
 
 ```powershell
 python app.py --port 8080 --data C:\Users\you\sudoku-data.json
 ```
 
-The application header includes a **Sudoku Helper on GitHub** link to the
+The application header includes a **Github** link to the
 [project repository](https://github.com/PeterDePeuter/SudukoSolver).
+The rightmost gear opens and closes the Workflow and appearance panel; its
+colors invert while open. The header's **Tactics** button opens the technique
+view; **Play** returns to the puzzle.
 
 The active puzzle and puzzle history are saved to `.sudoku_data.json` beside
 `app.py` by default. Undo and redo stacks intentionally exist only in the
@@ -96,7 +102,7 @@ not written to this log.
   main number.
 - Candidate notes are hidden by default. Choose **Helpers**, **Free numbers**,
   or a hints display from the **Display** dropdown while solving.
-- Choose **Solving Tactics** in the header to replace the side controls with a
+- Choose **Tactics** in the header to replace the side controls with a
   four-section technique selector. Each technique can be enabled separately;
   **All techniques** toggles the full set, and selections persist after refresh.
   Technique discovery runs only when the tactics view requests it, leaving
@@ -104,6 +110,7 @@ not written to this log.
   marked **NOW**. Selecting a technique highlights its target cells;
   selecting a target highlights the linked cells and shows a cell-specific
   explanation.
+- In the tactics view, choose **Play** in the header to return to the puzzle.
 - The tactics selector includes 38 techniques grouped from very simple to very
   advanced. Technique focus does not change Helpers, Hints only, Space, or
   **Solve one**: the displays still show all helper candidates and blinking
@@ -120,7 +127,8 @@ not written to this log.
 - Use **Show helper for cell** to reveal candidates in the selected cell while
   the button is held; release to restore its previous display.
 - In **Free numbers** display, notes can appear beneath a given or entered main
-  number. Candidate digits use a bold 3-by-3 layout.
+  number. Candidate digits use the full cell when it is empty; notes alongside
+  a main number scale to fit the lower area.
 - Hover over a blinking helper to see why it is blinking. Hover over its green
   cell to highlight the numbers causing it. If multiple Sudoku rules make it
   blink, all reasons and their cause cells are shown.
@@ -136,12 +144,15 @@ not written to this log.
   transparent. The adjacent color squares choose the given outline/fill and
   entered-number colors. These appearance settings are saved in a browser
   cookie and restored on the next visit.
-- In solving mode, choose **Free number** as the entry action to make keyboard
-  digits and the number pad toggle free numbers. `Shift` + `1`–`9` also toggles a
-  free number. Entry switches the display to **Free numbers**, except in
+- In solving mode, choose **Free number** to make keyboard digits and the
+  number pad toggle free numbers; choose **Main number** for main-number entry.
+  `Shift` + `1`–`9` also toggles a free number. Entry switches the display to
+  **Free numbers**, except in
   **Hints & Free Numbers**, where notes appear over the hint backgrounds.
-- Press Space to enter the selected cell's single blinking helper. **Solve
-  one** fills the topmost, then leftmost, unambiguous blinking cell.
+- Press Space to enter the selected cell's single blinking helper. The
+  **Solve one** button appears in the right column above the Main number/Free
+  number choices when a blinking helper exists; it fills the topmost, then
+  leftmost, unambiguous blinking cell.
 - Use the arrow keys to move the selected cell; movement stops at board edges.
 - Use `Backspace`/`Delete` or **Remove main number** to remove a solving number.
 - Select a cell and use **Mark checkpoint on selected cell** to bookmark the

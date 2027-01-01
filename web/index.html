@@ -16,55 +16,81 @@
           <p id="mode-label" class="mode-label">Loading puzzle…</p>
         </div>
         <div class="top-actions">
-          <a class="button secondary github-link" href="https://github.com/PeterDePeuter/SudukoSolver" target="_blank" rel="noopener noreferrer">Sudoku Helper on GitHub</a>
+          <a class="button secondary github-link" href="https://github.com/PeterDePeuter/SudukoSolver" target="_blank" rel="noopener noreferrer">Github</a>
           <button id="history-button" class="button secondary" type="button">Puzzle history</button>
-          <button id="layout-toggle" class="button secondary" type="button" aria-pressed="false">Solving Tactics</button>
+          <button id="layout-toggle" class="button secondary" type="button" aria-pressed="false">Tactics</button>
           <button id="start-solving" class="button primary" type="button" hidden>Start solving</button>
+          <label class="responsive-layout-toggle">
+            <input id="responsive-layout-toggle" type="checkbox">
+            <span>Responsive</span>
+          </label>
+          <div id="responsive-display-slot" class="responsive-display-slot" hidden></div>
+          <button id="workflow-toggle" class="button secondary workflow-settings-button" type="button" aria-label="Workflow and appearance" title="Workflow and appearance" aria-controls="workflow-controls" aria-expanded="true">
+            <svg class="workflow-settings-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <circle cx="16" cy="16" r="4"></circle>
+              <path d="M27.758 10.366l-1-1.732c-.552-.957-1.775-1.284-2.732-.732L23.5 8.206C21.5 9.36 19 7.917 19 5.608V5c0-1.105-.895-2-2-2h-2c-1.105 0-2 .895-2 2v.608c0 2.309-2.5 3.753-4.5 2.598l-.526-.304c-.957-.552-2.18-.225-2.732.732l-1 1.732c-.552.957-.225 2.18.732 2.732L5.5 13.402c2 1.155 2 4.041 0 5.196l-.526.304c-.957.552-1.284 1.775-.732 2.732l1 1.732c.552.957 1.775 1.284 2.732.732L8.5 23.794c2-1.155 4.5.289 4.5 2.598V27c0 1.105.895 2 2 2h2c1.105 0 2-.895 2-2v-.608c0-2.309 2.5-3.753 4.5-2.598l.526.304c.957.552 2.18.225 2.732-.732l1-1.732c.552-.957.225-2.18-.732-2.732l-.526-.304c-2-1.155-2-4.041 0-5.196l.526-.304c.957-.552 1.284-1.775.732-2.732z"></path>
+            </svg>
+          </button>
         </div>
       </header>
 
       <!-- DOM order matches the workspace columns: workflow, board, entry. -->
       <div class="workspace">
         <!-- Editing history and puzzle lifecycle controls stay left of the board. -->
-        <aside class="controls" aria-label="Puzzle workflow">
-          <section class="control-section">
-            <h2>Edit history</h2>
-            <div class="button-row">
-              <button id="undo" class="button secondary" type="button" disabled>Undo</button>
-              <button id="redo" class="button secondary" type="button" disabled>Redo</button>
-            </div>
-            <p class="hint">Keyboard: 1–9 enters a main number, Shift+1–9 toggles a free number, Backspace/Delete removes a main number.</p>
-          </section>
+        <aside id="workflow-controls" class="controls" aria-label="Puzzle workflow">
+          <div id="workflow-content">
+            <section class="control-section">
+              <h2>Edit history</h2>
+              <div class="button-row">
+                <button id="undo" class="button secondary" type="button" disabled>Undo</button>
+                <button id="redo" class="button secondary" type="button" disabled>Redo</button>
+                <button id="workflow-history-button" class="button secondary" type="button" hidden>Puzzle history</button>
+              </div>
+              <p class="hint">Keyboard: 1–9 enters a main number, Shift+1–9 toggles a free number, Backspace/Delete removes a main number.</p>
+            </section>
 
-          <section class="control-section">
-            <h2>Checkpoints</h2>
-            <p id="checkpoint-status" class="hint">Select a cell, then mark a checkpoint.</p>
-            <div class="checkpoint-controls">
-              <button id="mark-checkpoint" class="button secondary" type="button" disabled>Mark checkpoint on selected cell</button>
-              <button id="restore-checkpoint" class="button secondary" type="button" disabled>Restore latest checkpoint</button>
-            </div>
-          </section>
+            <span id="number-appearance-home" hidden></span>
+            <fieldset id="helper-options" class="helper-options" hidden>
+              <legend>Helper behavior</legend>
+              <label class="helper-toggle">
+                <span>Show reason</span>
+                <input id="show-reason" class="toggle-switch" type="checkbox" role="switch" checked>
+              </label>
+              <label class="helper-toggle">
+                <span>Highlight reason</span>
+                <input id="highlight-reason" class="toggle-switch" type="checkbox" role="switch" checked>
+              </label>
+            </fieldset>
 
-          <section id="puzzle-string-section" class="control-section puzzle-string-section" hidden>
-            <h2>Sudoku string</h2>
-            <button id="puzzle-string-toggle" class="button secondary" type="button" aria-expanded="false">Show Sudoku string</button>
-            <div id="puzzle-string-display" class="puzzle-string-display" hidden>
-              <label for="puzzle-string-output">Current board (81 cells; 0 means empty)</label>
-              <textarea id="puzzle-string-output" rows="3" readonly spellcheck="false"></textarea>
-            </div>
-            <div id="puzzle-string-entry" class="puzzle-string-entry" hidden>
-              <label for="puzzle-string-input">Enter an 81-cell string (use 0 or . for empty)</label>
-              <textarea id="puzzle-string-input" rows="3" maxlength="256" spellcheck="false" placeholder="Paste Sudoku string"></textarea>
-              <button id="puzzle-string-import" class="button secondary" type="button">Load Sudoku string</button>
-            </div>
-          </section>
+            <section id="checkpoint-section" class="control-section">
+              <h2>Checkpoints</h2>
+              <p id="checkpoint-status" class="hint">Select a cell, then mark a checkpoint.</p>
+              <div class="checkpoint-controls">
+                <button id="mark-checkpoint" class="button secondary" type="button" disabled>Mark checkpoint on selected cell</button>
+                <button id="restore-checkpoint" class="button secondary" type="button" disabled>Restore latest checkpoint</button>
+              </div>
+            </section>
 
-          <section class="control-section">
-            <h2>Start over</h2>
-            <p class="hint">Return to data entry to replay this puzzle or enter a new one.</p>
-            <button id="return-to-entry" class="button danger" type="button" hidden>Return to data entry…</button>
-            <button id="solve-one" class="button primary solve-one" type="button" hidden>Solve one</button>
-          </section>
+            <section id="puzzle-string-section" class="control-section puzzle-string-section" hidden>
+              <h2>Sudoku string</h2>
+              <button id="puzzle-string-toggle" class="button secondary" type="button" aria-expanded="false">Show Sudoku string</button>
+              <div id="puzzle-string-display" class="puzzle-string-display" hidden>
+                <label for="puzzle-string-output">Current board (81 cells; 0 means empty)</label>
+                <textarea id="puzzle-string-output" rows="3" readonly spellcheck="false"></textarea>
+              </div>
+              <div id="puzzle-string-entry" class="puzzle-string-entry" hidden>
+                <label for="puzzle-string-input">Enter an 81-cell string (use 0 or . for empty)</label>
+                <textarea id="puzzle-string-input" rows="3" maxlength="256" spellcheck="false" placeholder="Paste Sudoku string"></textarea>
+                <button id="puzzle-string-import" class="button secondary" type="button">Load Sudoku string</button>
+              </div>
+            </section>
+
+            <section class="control-section">
+              <h2>Start over</h2>
+              <p class="hint">Return to data entry to replay this puzzle or enter a new one.</p>
+              <button id="return-to-entry" class="button danger" type="button" hidden>Return to data entry…</button>
+            </section>
+          </div>
         </aside>
 
         <!-- The interactive 9-by-9 Sudoku board occupies the center column. -->
@@ -73,10 +99,12 @@
         </section>
 
         <!-- Selection, display, and number-entry controls stay on the right. -->
-        <aside class="controls" aria-label="Puzzle controls">
-          <section class="control-section">
-            <h2>Selected cell</h2>
-            <p id="selection-label" class="selection-label">Select a cell on the board</p>
+        <aside id="entry-controls" class="controls" aria-label="Puzzle controls">
+          <section id="selected-cell-section" class="control-section">
+            <div id="selected-cell-info">
+              <h2>Selected cell</h2>
+              <p id="selection-label" class="selection-label">Select a cell on the board</p>
+            </div>
             <div class="candidate-display-row">
               <label class="candidate-toggle" for="candidate-display">Display</label>
               <select id="candidate-display" class="candidate-display">
@@ -87,6 +115,7 @@
                 <option value="free">Free numbers</option>
               </select>
             </div>
+            <span id="candidate-display-home" hidden></span>
             <fieldset class="number-style-options">
               <legend>Number appearance</legend>
               <div class="number-style-row">
@@ -100,19 +129,9 @@
                 </div>
               </div>
             </fieldset>
-            <fieldset id="helper-options" class="helper-options" hidden>
-              <legend>Helper behavior</legend>
-              <label class="helper-toggle">
-                <span>Show reason</span>
-                <input id="show-reason" class="toggle-switch" type="checkbox" role="switch" checked>
-              </label>
-              <label class="helper-toggle">
-                <span>Highlight reason</span>
-                <input id="highlight-reason" class="toggle-switch" type="checkbox" role="switch" checked>
-              </label>
-            </fieldset>
-            <fieldset id="entry-mode" class="entry-mode">
-              <legend>Number entry action</legend>
+            <span id="number-appearance-home-anchor" hidden></span>
+            <button id="solve-one" class="button primary solve-one" type="button" hidden>Solve one</button>
+            <fieldset id="entry-mode" class="entry-mode" aria-label="Number entry mode">
               <label><input type="radio" name="entry-action" value="main" checked> Main number</label>
               <label><input type="radio" name="entry-action" value="free"> Free number</label>
             </fieldset>

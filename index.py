@@ -38,6 +38,7 @@ CONTENT_TYPES = {
     "/account.js": "text/javascript; charset=utf-8",
     "/admin.js": "text/javascript; charset=utf-8",
     "/styles.css": "text/css; charset=utf-8",
+    "/gear.svg": "image/svg+xml",
 }
 
 
@@ -230,9 +231,11 @@ def page_response(
     endpoint = script_name or "/index.py"
     stylesheet_url = f"{endpoint}?{urlencode({'route': '/styles.css'})}"
     javascript_url = f"{endpoint}?{urlencode({'route': '/app.js'})}"
+    gear_url = f"{endpoint}?{urlencode({'route': '/gear.svg'})}"
     account_url = f"{endpoint}?{urlencode({'route': '/account'})}"
     page = page.replace('href="/styles.css"', f'href="{html.escape(stylesheet_url, quote=True)}"')
     page = page.replace('src="/app.js"', f'src="{html.escape(javascript_url, quote=True)}"')
+    page = page.replace('src="/gear.svg"', f'src="{html.escape(gear_url, quote=True)}"')
     account_label = public_status(session)["username"] if session else "Log In"
     account_link = (
         f'<a id="account-link" class="button secondary" href="{html.escape(account_url, quote=True)}">'
@@ -325,7 +328,12 @@ def handle_request() -> None:
             routed_page("admin.html", script_name, set_cookies, query, session)
             return
         if method == "GET" and route in CONTENT_TYPES:
-            body = (app.WEB_ROOT / route.lstrip("/")).read_bytes()
+            asset_path = (
+                app.ROOT / "gear.svg"
+                if route == "/gear.svg"
+                else app.WEB_ROOT / route.lstrip("/")
+            )
+            body = asset_path.read_bytes()
             send_response(200, CONTENT_TYPES[route], body, set_cookies, no_store=False)
             return
 

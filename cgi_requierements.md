@@ -27,9 +27,11 @@ as new sections without changing the decisions already recorded here.
   script. The application uses a `route` query parameter so the public URL can
   remain the same script URL for every resource.
 - Supported page and asset routes are `/`, `/account`, `/admin`, `/app.js`,
-  `/account.js`, `/admin.js`, and `/styles.css`. Gameplay APIs are `/api/state`,
-  `/api/history`, and `/api/action`; account and admin APIs are handled by the
-  dedicated `accounts.py` service through `index.py`.
+  `/account.js`, `/admin.js`, `/styles.css`, and `/gear.svg`. The gear SVG is
+  served from the repository root through the approved CGI asset route.
+  Gameplay APIs are `/api/state`, `/api/history`, and `/api/action`; account
+  and admin APIs are handled by the dedicated `accounts.py` service through
+  `index.py`.
 - `GET` is used for page, assets, current state, and history. `POST` is used for
   actions. Action bodies remain bounded JSON requests.
 - CGI output must contain valid headers before the blank line and body. Logs and

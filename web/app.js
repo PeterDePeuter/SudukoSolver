@@ -21,11 +21,13 @@ const enteredNumberColor = document.querySelector("#entered-number-color");
 const helperOptions = document.querySelector("#helper-options");
 const showReasonToggle = document.querySelector("#show-reason");
 const highlightReasonToggle = document.querySelector("#highlight-reason");
+const numberStyleOptions = document.querySelector(".number-style-options");
 const startSolvingButton = document.querySelector("#start-solving");
 const returnToEntryButton = document.querySelector("#return-to-entry");
 const solveOneButton = document.querySelector("#solve-one");
 const undoButton = document.querySelector("#undo");
 const redoButton = document.querySelector("#redo");
+const workflowHistoryButton = document.querySelector("#workflow-history-button");
 const markCheckpointButton = document.querySelector("#mark-checkpoint");
 const restoreCheckpointButton = document.querySelector("#restore-checkpoint");
 const checkpointStatus = document.querySelector("#checkpoint-status");
@@ -39,6 +41,15 @@ const historyList = document.querySelector("#history-list");
 const emptyHistory = document.querySelector("#empty-history");
 const workspace = document.querySelector(".workspace");
 const layoutToggle = document.querySelector("#layout-toggle");
+const responsiveLayoutToggle = document.querySelector("#responsive-layout-toggle");
+const workflowToggle = document.querySelector("#workflow-toggle");
+const workflowControls = document.querySelector("#workflow-controls");
+const responsiveDisplaySlot = document.querySelector("#responsive-display-slot");
+const candidateDisplayRow = document.querySelector(".candidate-display-row");
+const candidateDisplayHome = document.querySelector("#candidate-display-home");
+const numberAppearanceReturnAnchor = document.querySelector("#number-appearance-home-anchor");
+const workflowContent = document.querySelector("#workflow-content");
+const selectedCellInfo = document.querySelector("#selected-cell-info");
 const tacticsPanel = document.querySelector("#tactics-panel");
 const techniqueGroups = document.querySelector("#technique-groups");
 const allTechniquesToggle = document.querySelector("#all-techniques");
@@ -115,6 +126,7 @@ const FISH_TERMS =
 const NUMBER_APPEARANCE_COOKIE = "sudoku_number_appearance";
 const NUMBER_APPEARANCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const ENABLED_TECHNIQUES_STORAGE_KEY = "sudoku_enabled_techniques";
+const LAYOUT_MODE_STORAGE_KEY = "sudoku_layout_mode";
 
 // Keep transient browser state separate from the authoritative backend state.
 let state = null;
@@ -126,6 +138,7 @@ let enabledTechniqueIds = null;
 let focusedTechniqueId = null;
 let activeTechnique = null;
 let tacticsLayoutActive = false;
+let responsiveLayoutActive = false;
 let puzzleStringVisible = false;
 
 // Convert a zero-based cell index to the row/column label shown in the UI.
@@ -420,6 +433,80 @@ function saveEnabledTechniques() {
   }
 }
 
+function loadResponsiveLayoutPreference() {
+  try {
+    return localStorage.getItem(LAYOUT_MODE_STORAGE_KEY) !== "frozen";
+  } catch (error) {
+    setStatus(`Could not load layout preference: ${error.message}`);
+    return true;
+  }
+}
+
+function isPcDevice() {
+  const platform =
+    navigator.userAgentData?.platform || navigator.platform || "";
+  const userAgent = navigator.userAgent || "";
+  const mobileUserAgent =
+    navigator.userAgentData?.mobile === true ||
+    /Android|iPhone|iPad|iPod/i.test(userAgent);
+  const desktopPlatform =
+    /^(Windows|Win|macOS|Mac|Linux|X11|Chrome OS|CrOS)/i.test(platform);
+  const iPadDesktopMode =
+    /^Mac/i.test(platform) && (navigator.maxTouchPoints || 0) > 1;
+
+  return desktopPlatform && !mobileUserAgent && !iPadDesktopMode;
+}
+
+function setWorkflowPanelOpen(open) {
+  workflowControls.hidden = !open;
+  workflowToggle.setAttribute("aria-expanded", String(open));
+  document.body.classList.toggle("workflow-panel-closed", !open);
+}
+
+function applyResponsiveLayout(enabled, persist = false) {
+  responsiveLayoutActive = enabled;
+  responsiveLayoutToggle.checked = enabled;
+  document.body.classList.toggle("responsive-layout", enabled);
+  setWorkflowPanelOpen(!enabled);
+  selectedCellInfo.hidden = enabled;
+  workflowHistoryButton.hidden = !enabled;
+  document.querySelector("#history-button").hidden = enabled;
+  responsiveDisplaySlot.hidden = !enabled;
+
+  if (enabled) {
+    responsiveDisplaySlot.append(candidateDisplayRow);
+    workflowContent.insertBefore(numberStyleOptions, helperOptions);
+  } else {
+    candidateDisplayHome.before(candidateDisplayRow);
+    numberAppearanceReturnAnchor.before(numberStyleOptions);
+  }
+
+  if (persist) {
+    try {
+      localStorage.setItem(
+        LAYOUT_MODE_STORAGE_KEY,
+        enabled ? "responsive" : "frozen",
+      );
+    } catch (error) {
+      setStatus(`Could not save layout preference: ${error.message}`);
+    }
+  }
+}
+
+function syncResponsiveTextInputFocus() {
+  const focused = document.activeElement;
+  const textInput =
+    focused instanceof HTMLTextAreaElement ||
+    (focused instanceof HTMLInputElement &&
+      ["text", "email", "search", "url", "tel", "number", "password"].includes(
+        focused.type,
+      ));
+  document.body.classList.toggle(
+    "native-input-active",
+    responsiveLayoutActive && textInput,
+  );
+}
+
 function refreshPuzzleStringOutput() {
   puzzleStringOutput.value = state.cells
     .map((cell) => cell.main ?? 0)
@@ -622,7 +709,7 @@ function renderBoard() {
       main.textContent = String(cell.main);
       button.append(main);
       if (showFreeNumbers) {
-        button.append(makeMiniGrid(cell.free, "free-numbers"));
+        button.append(makeMiniGrid(cell.free, "free-numbers split-free-numbers"));
       }
     }
     boardElement.append(button);
@@ -748,7 +835,7 @@ function render() {
   techniqueExplanation.hidden = !tacticsLayoutActive || !focusedTechniqueId;
   workspace.classList.toggle("tactics-layout", tacticsLayoutActive);
   layoutToggle.setAttribute("aria-pressed", String(tacticsLayoutActive));
-  layoutToggle.textContent = tacticsLayoutActive ? "Current Layout" : "Solving Tactics";
+  layoutToggle.textContent = tacticsLayoutActive ? "Play" : "Tactics";
   const hintsAndFreeNumbers = candidateDisplay.value === "hints_helpers";
   if (hintsAndFreeNumbers) {
     showReasonToggle.checked = false;
@@ -930,6 +1017,13 @@ layoutToggle.addEventListener("click", () => {
   render();
   refreshState();
 });
+responsiveLayoutToggle.addEventListener("change", () => {
+  applyResponsiveLayout(responsiveLayoutToggle.checked, true);
+  render();
+});
+workflowToggle.addEventListener("click", () => {
+  setWorkflowPanelOpen(workflowControls.hidden);
+});
 puzzleStringToggle.addEventListener("click", () => {
   puzzleStringVisible = !puzzleStringVisible;
   if (puzzleStringVisible) refreshPuzzleStringOutput();
@@ -1026,6 +1120,7 @@ showHelperButton.addEventListener("keyup", (event) => {
 showHelperButton.addEventListener("blur", restoreTemporaryHelperReveal);
 clearAllFreeButton.addEventListener("click", () => request("clear_all_free"));
 document.querySelector("#history-button").addEventListener("click", showHistory);
+workflowHistoryButton.addEventListener("click", showHistory);
 
 // Let cancel buttons and backdrop clicks dismiss either modal.
 document.querySelectorAll(".cancel-dialog").forEach((button) => {
@@ -1044,6 +1139,10 @@ document.querySelectorAll(".dialog-backdrop").forEach((backdrop) => {
 document.addEventListener("pointerup", restoreTemporaryHelperReveal);
 document.addEventListener("pointercancel", restoreTemporaryHelperReveal);
 window.addEventListener("blur", restoreTemporaryHelperReveal);
+document.addEventListener("focusin", syncResponsiveTextInputFocus);
+document.addEventListener("focusout", () => {
+  window.requestAnimationFrame(syncResponsiveTextInputFocus);
+});
 
 // Handle arrow-key navigation, digit entry, deletion, and modal dismissal.
 document.addEventListener("keydown", (event) => {
@@ -1124,6 +1223,9 @@ document.addEventListener("keydown", (event) => {
 
 loadNumberAppearance();
 updateNumberStyles();
+const isPc = isPcDevice();
+document.querySelector(".responsive-layout-toggle").hidden = !isPc;
+applyResponsiveLayout(isPc ? loadResponsiveLayoutPreference() : true);
 
 // Fetch the persisted board before drawing the initial application view.
 async function initialize() {

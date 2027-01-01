@@ -13,18 +13,32 @@ The allocation of behavior between backend and frontend is specified in
 - Use Python for the backend.
 - Use a web interface for the frontend.
 - Use no external dependencies.
-- Support desktop browsers and common desktop screen sizes.
-- The minimum supported viewport is 1240 by 1024 pixels.
+- Support desktop, tablet, and phone browsers. Responsive is the default layout
+  on non-PC devices and when no layout preference is saved.
+- Show the Responsive/Frozen choice only on recognized PC platforms; force
+  Responsive on other devices. Preserve an explicit PC user's saved choice.
+- Frozen retains its 1240px minimum width and horizontal scrolling below its
+  combined desktop columns. Responsive is intended to fit widths down to 320 CSS
+  pixels.
 - Do not automatically solve the puzzle.
 - Leave puzzle completion decisions to the user.
 
 ### 1.2 Application layout
 
-- Place the application title and current mode at the upper left.
-- Place puzzle history and the data-entry-to-solving action at the upper right.
-- Place a **Sudoku Helper on GitHub** button in the header that opens
-  `https://github.com/PeterDePeuter/SudukoSolver`.
-- Use a three-column workspace in one horizontal row:
+- Show the application title and current mode at the upper left in Frozen. Hide
+  the title, but retain the current mode, in Responsive.
+- Put global actions in the top ribbon, including the **Github** repository
+  link and a rightmost gear button that opens or closes Workflow and
+  appearance. Invert the gear/button colors while that panel is open. Use
+  **Tactics** to enter the tactics layout and **Play** to return to the puzzle.
+- Align the account login link with other ribbon buttons and use the same
+  readable button typography.
+- Keep the Responsive/Frozen choice in the ribbon on recognized PC platforms
+  only. Non-PC devices always use Responsive.
+- In Responsive, move Display to the ribbon, collapse Workflow and appearance
+  by default, and put puzzle history beside Undo/Redo in that panel. Keep number
+  appearance and the Show reason/Highlight reason switches in that panel.
+- In Frozen, use the existing three-column workspace in one horizontal row:
   - Place edit history, checkpoints, and start-over controls in the left column,
     in that order.
   - Place the Sudoku grid in the center column.
@@ -34,7 +48,14 @@ The allocation of behavior between backend and frontend is specified in
 - Do not resize the board or controls to accommodate this layout; allow
   horizontal scrolling when the available viewport is narrower than the
   combined columns.
-- Provide a **Solving Tactics** layout that keeps the board on the left,
+- In Responsive, reflow to three columns on wide screens, two columns on
+  medium screens, and one column on narrow screens. Keep the board square and
+  fit to available width; use a sticky number keypad on phones.
+- In Responsive, omit the persistent Selected cell panel and keep all cell
+  editing controls reachable.
+- Place **Solve one** in the right column above the Main number/Free number
+  choices; omit a visible heading for those self-explanatory choices.
+- Provide a tactics layout that keeps the board on the left,
   places the technique selector in the full right column, and shows the
   focused technique explanation beneath the board. Use compact multiple
   columns in the selector to minimize scrolling.
@@ -82,15 +103,18 @@ Each cell may contain:
 | Content | Meaning | Area |
 | --- | --- | --- |
 | Main number | The number occupying the cell | Full cell for givens and Hidden/Helpers; top area with free notes |
-| Helper numbers | Candidates calculated from the current main numbers | Small 3-by-3 area in an empty cell |
-| Free numbers | Candidates entered and controlled by the user | Small 3-by-3 area in an empty cell or below a main number |
+| Helper numbers | Candidates calculated from the current main numbers | Full-cell 3-by-3 grid in an empty cell |
+| Free numbers | Candidates entered and controlled by the user | Full-cell 3-by-3 grid in an empty cell or a fitted lower area below a main number |
+
 - Center given numbers vertically and horizontally and let them use the full
   cell unless free numbers are also shown in that cell.
 - In Hidden and Helpers displays, center solving numbers in the full cell using
   the same large font size as given numbers.
 - In Free numbers display, position solving numbers at the top of the cell with
   minimal margin.
-- Let the visible helper or free-number grid use the full cell width.
+- Let candidate grids fill an empty cell and scale their digits with the board;
+  fit free notes in the lower part of a cell when it also contains a main
+  number.
 - Make candidate digits as large as possible without overlapping the main number.
 - Label the candidate selector **Display**, with the label to the left of the
   dropdown on the same line.
@@ -113,7 +137,7 @@ Each cell may contain:
   within empty cells.
 - In Free numbers display, allow main numbers and free-number notes to appear
   simultaneously. Put the main number in the top area and the free-number grid
-  in the lower area of the cell.
+  in the lower area of the cell, scaling the notes to fit without clipping.
 
 ### 3.1 Main numbers
 
@@ -217,8 +241,8 @@ Each cell may contain:
 - Show the selected cell's row and column, its number if occupied, and identify
   given numbers as givens.
 - Provide a number pad containing digits 1 through 9.
-- Provide separate **Number entry action** choices for main-number entry and
-  free-number entry. Apply the selected action to both the number pad and
+- Provide **Main number** and **Free number** radio choices without a visible
+  group heading. Apply the selected choice to both the number pad and
   unshifted keyboard digits.
 
 When the main-number action is selected:
@@ -242,7 +266,7 @@ When the free-number action is selected:
   focus to the adjacent cell. At a board edge, selection stays on the boundary
   cell and does not wrap to the opposite side.
 - Pressing a digit 1 through 9 while a cell is selected follows the selected
-  Number entry action: enter a main number or toggle a free number.
+  Main number or Free number choice.
 - Pressing Shift plus a digit toggles that digit in the selected cell's free
   numbers, including when its main number is present or given.
 - Make free-number notes visible after a Shift-plus-digit entry. Keep
@@ -251,10 +275,11 @@ When the free-number action is selected:
   that digit as its main number.
 - If multiple helpers blink in the selected cell, Space does not choose one and
   shows a message asking the user to choose manually.
-- Show a **Solve one** button below **Return to data entry** only while at
-  least one cell has a blinking helper. It fills the topmost, then leftmost
-  blinking cell when that cell has exactly one blinking digit. If it has
-  multiple blinking digits, show a message and do not enter a digit.
+- Show a **Solve one** button in the right column, above the Main number/Free
+  number choices, only while at least one cell has a blinking helper. It fills
+  the topmost, then leftmost blinking cell when that cell has exactly one
+  blinking digit. If it has multiple blinking digits, show a message and do
+  not enter a digit.
 - Pressing Backspace or Delete removes the selected solving main number.
 - Keyboard and mouse main-number entry must behave identically.
 - Entering a digit replaces an existing main number rather than removing or

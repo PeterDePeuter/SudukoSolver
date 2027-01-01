@@ -2030,6 +2030,8 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
             self._send_file("app.js", "text/javascript; charset=utf-8")
         elif path == "/styles.css":
             self._send_file("styles.css", "text/css; charset=utf-8")
+        elif path == "/gear.svg":
+            self._send_file("../gear.svg", "image/svg+xml")
         else:
             self._send_json(404, {"error": "Not found."})
 
