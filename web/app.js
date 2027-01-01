@@ -879,8 +879,11 @@ function render() {
     selectionLabel.textContent = `${cellName(selectedIndex)}${cell.main === null ? " — empty" : ` — ${cell.main}${cell.given ? " (given)" : ""}`}`;
   }
   const selectedCell = selectedIndex === null ? null : state.cells[selectedIndex];
-  const canEditSelected = solving && selectedCell && !selectedCell.given;
-  removeMainButton.disabled = !canEditSelected || selectedCell.main === null;
+  const canRemoveMain =
+    selectedCell &&
+    selectedCell.main !== null &&
+    (!solving || !selectedCell.given);
+  removeMainButton.disabled = !canRemoveMain;
   clearCellFreeButton.disabled = !solving || selectedIndex === null;
   showHelperButton.disabled =
     !solving ||
