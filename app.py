@@ -9,6 +9,7 @@ from itertools import product
 import json
 import logging
 import os
+import sqlite3
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
@@ -1771,6 +1772,142 @@ class PuzzleStore:
             self._save()
 
 
+class CGIPuzzleStore(PuzzleStore):
+    """SQLite-backed private puzzle state for one CGI workspace and session."""
+
+    def __init__(self, path: Path, workspace_id: str, session_id: str):
+        self.path = path
+        self.workspace_id = workspace_id
+        self.session_id = session_id
+        self.lock = threading.RLock()
+        self._connection = None
+        self._transaction_open = False
+        self.edit_log = []
+        self.edit_cursor = 0
+        self.checkpoints = []
+        self.next_checkpoint_number = 1
+        self.history = []
+        self.state = empty_state()
+
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        connection = sqlite3.connect(self.path, timeout=10, isolation_level=None)
+        connection.execute("PRAGMA busy_timeout = 10000")
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS puzzle_stores ("
+            "workspace_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, "
+            "history_json TEXT NOT NULL, updated_at TEXT NOT NULL)"
+        )
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS browser_sessions ("
+            "session_id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, "
+            "edit_log_json TEXT NOT NULL, edit_cursor INTEGER NOT NULL, "
+            "checkpoints_json TEXT NOT NULL, next_checkpoint_number INTEGER NOT NULL, "
+            "updated_at TEXT NOT NULL)"
+        )
+        connection.execute("BEGIN IMMEDIATE")
+        self._connection = connection
+        self._transaction_open = True
+        try:
+            self._load_sqlite()
+        except Exception:
+            self.close(commit=False)
+            raise
+
+    def _load_sqlite(self) -> None:
+        puzzle = self._connection.execute(
+            "SELECT state_json, history_json FROM puzzle_stores WHERE workspace_id = ?",
+            (self.workspace_id,),
+        ).fetchone()
+        if puzzle:
+            self.state = validate_state(json.loads(puzzle[0]))
+            history = json.loads(puzzle[1])
+            if not isinstance(history, list):
+                raise ValueError("Saved history must be a list.")
+            loaded_history = [
+                {"id": str(entry["id"]), "state": validate_state(entry["state"])}
+                for entry in history
+            ]
+            self.history = self._deduplicate_history(loaded_history)
+
+        session = self._connection.execute(
+            "SELECT workspace_id, edit_log_json, edit_cursor, checkpoints_json, "
+            "next_checkpoint_number FROM browser_sessions WHERE session_id = ?",
+            (self.session_id,),
+        ).fetchone()
+        if session and session[0] == self.workspace_id:
+            self.edit_log = json.loads(session[1])
+            self.edit_cursor = session[2]
+            self.checkpoints = json.loads(session[3])
+            self.next_checkpoint_number = session[4]
+            if (
+                not isinstance(self.edit_log, list)
+                or type(self.edit_cursor) is not int
+                or not 0 <= self.edit_cursor <= len(self.edit_log)
+                or not isinstance(self.checkpoints, list)
+                or type(self.next_checkpoint_number) is not int
+            ):
+                self._reset_session_edits()
+        else:
+            self._reset_session_edits()
+
+    def _save(self) -> None:
+        """Save this workspace and its current browser-session timeline."""
+        if not self._transaction_open:
+            raise RuntimeError("The CGI puzzle store transaction is closed.")
+        updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        self._connection.execute(
+            "INSERT INTO puzzle_stores (workspace_id, state_json, history_json, updated_at) "
+            "VALUES (?, ?, ?, ?) ON CONFLICT(workspace_id) DO UPDATE SET "
+            "state_json=excluded.state_json, history_json=excluded.history_json, "
+            "updated_at=excluded.updated_at",
+            (
+                self.workspace_id,
+                json.dumps(self.state, separators=(",", ":")),
+                json.dumps(self.history, separators=(",", ":")),
+                updated_at,
+            ),
+        )
+        self._connection.execute(
+            "INSERT INTO browser_sessions (session_id, workspace_id, edit_log_json, "
+            "edit_cursor, checkpoints_json, next_checkpoint_number, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(session_id) DO UPDATE SET "
+            "workspace_id=excluded.workspace_id, edit_log_json=excluded.edit_log_json, "
+            "edit_cursor=excluded.edit_cursor, checkpoints_json=excluded.checkpoints_json, "
+            "next_checkpoint_number=excluded.next_checkpoint_number, updated_at=excluded.updated_at",
+            (
+                self.session_id,
+                self.workspace_id,
+                json.dumps(self.edit_log, separators=(",", ":")),
+                self.edit_cursor,
+                json.dumps(self.checkpoints, separators=(",", ":")),
+                self.next_checkpoint_number,
+                updated_at,
+            ),
+        )
+
+    def mark_checkpoint(self, index: Any) -> None:
+        """Persist checkpoint metadata across separate CGI requests."""
+        super().mark_checkpoint(index)
+        with self.lock:
+            self._save()
+
+    def close(self, commit: bool = True) -> None:
+        """Finish the request transaction and close its SQLite connection."""
+        if self._connection is None:
+            return
+        try:
+            if self._transaction_open:
+                if commit:
+                    self._save()
+                    self._connection.commit()
+                else:
+                    self._connection.rollback()
+        finally:
+            self._transaction_open = False
+            self._connection.close()
+            self._connection = None
+
+
 class SudokuRequestHandler(BaseHTTPRequestHandler):
     """Serve the web assets and JSON API for one shared puzzle store."""
 
@@ -1824,7 +1961,9 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
             if restored_checkpoint_index is not None:
                 result["restored_checkpoint_index"] = restored_checkpoint_index
             self._send_json(200, result)
-        except (ValueError, json.JSONDecodeError) as error:
+        except UnicodeDecodeError:
+            self._send_json(400, {"error": "Request body must be valid UTF-8 JSON."})
+        except ValueError as error:
             self._send_json(400, {"error": str(error)})
         except OSError:
             logging.exception("Could not save Sudoku state")
@@ -1832,38 +1971,7 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
 
     def _perform_action(self, payload: dict[str, Any]) -> int | None:
         """Dispatch a validated action name to the corresponding store method."""
-        action = payload["action"]
-        if action == "set_main":
-            self.store.set_main(payload.get("index"), payload.get("number"))
-        elif action == "import_puzzle_string":
-            self.store.import_puzzle_string(payload.get("value"))
-        elif action == "toggle_free":
-            self.store.toggle_free(payload.get("index"), payload.get("number"))
-        elif action == "clear_free":
-            if "index" not in payload:
-                raise ValueError("A cell index is required to clear cell notes.")
-            self.store.clear_free(payload.get("index"))
-        elif action == "clear_all_free":
-            self.store.clear_free()
-        elif action == "start_solving":
-            self.store.start_solving()
-        elif action == "clear_attempt":
-            self.store.clear_attempt()
-        elif action == "new_puzzle":
-            self.store.new_puzzle()
-        elif action == "load_history":
-            self.store.load_history(payload.get("id"))
-        elif action == "undo":
-            self.store.undo()
-        elif action == "redo":
-            self.store.redo()
-        elif action == "mark_checkpoint":
-            self.store.mark_checkpoint(payload.get("index"))
-        elif action == "restore_checkpoint":
-            return self.store.restore_checkpoint()
-        else:
-            raise ValueError("Unknown action.")
-        return None
+        return perform_action(self.store, payload)
 
     def _send_file(self, name: str, content_type: str) -> None:
         """Serve a named web asset with its content type and safe response headers."""
@@ -1893,6 +2001,42 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         """Send standard HTTP request logs through the application logger."""
         logging.info("%s - %s", self.address_string(), format % args)
+
+
+def perform_action(store: PuzzleStore, payload: dict[str, Any]) -> int | None:
+    """Apply one validated action to either the standalone or CGI store."""
+    action = payload["action"]
+    if action == "set_main":
+        store.set_main(payload.get("index"), payload.get("number"))
+    elif action == "import_puzzle_string":
+        store.import_puzzle_string(payload.get("value"))
+    elif action == "toggle_free":
+        store.toggle_free(payload.get("index"), payload.get("number"))
+    elif action == "clear_free":
+        if "index" not in payload:
+            raise ValueError("A cell index is required to clear cell notes.")
+        store.clear_free(payload.get("index"))
+    elif action == "clear_all_free":
+        store.clear_free()
+    elif action == "start_solving":
+        store.start_solving()
+    elif action == "clear_attempt":
+        store.clear_attempt()
+    elif action == "new_puzzle":
+        store.new_puzzle()
+    elif action == "load_history":
+        store.load_history(payload.get("id"))
+    elif action == "undo":
+        store.undo()
+    elif action == "redo":
+        store.redo()
+    elif action == "mark_checkpoint":
+        store.mark_checkpoint(payload.get("index"))
+    elif action == "restore_checkpoint":
+        return store.restore_checkpoint()
+    else:
+        raise ValueError("Unknown action.")
+    return None
 
 
 def main() -> None:

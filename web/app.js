@@ -293,6 +293,20 @@ function shouldIncludeTechniqueFindings() {
   return tacticsLayoutActive && enabledTechniqueIds?.size > 0;
 }
 
+// Keep standalone paths intact and route CGI requests through one script URL.
+function appUrl(path, query = {}) {
+  const extra =
+    query instanceof URLSearchParams ? query : new URLSearchParams(query);
+  const cgiEndpoint = window.SUDOKU_CGI_ENDPOINT;
+  if (!cgiEndpoint) {
+    const suffix = extra.toString();
+    return suffix ? `${path}?${suffix}` : path;
+  }
+  const params = new URLSearchParams({ route: path });
+  extra.forEach((value, key) => params.append(key, value));
+  return `${cgiEndpoint}?${params.toString()}`;
+}
+
 function techniqueMovesForCell(finding, index) {
   return finding?.candidates.filter((candidate) => candidate.index === index) || [];
 }
@@ -302,7 +316,7 @@ function request(action, extra = {}) {
   const perform = async () => {
     setStatus("");
     try {
-      const response = await fetch("/api/action", {
+      const response = await fetch(appUrl("/api/action"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -342,7 +356,9 @@ function refreshState() {
     try {
       const includeTechniques = shouldIncludeTechniqueFindings();
       const response = await fetch(
-        `/api/state?include_techniques=${includeTechniques ? "1" : "0"}`,
+        appUrl("/api/state", {
+          include_techniques: includeTechniques ? "1" : "0",
+        }),
         { cache: "no-store" },
       );
       const result = await response.json();
@@ -812,7 +828,7 @@ function closeDialog(dialog) {
 // Load saved puzzle summaries and populate the history-selection dialog.
 async function showHistory() {
   try {
-    const response = await fetch("/api/history", { cache: "no-store" });
+    const response = await fetch(appUrl("/api/history"), { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not load history.");
     historyList.replaceChildren();
@@ -950,14 +966,16 @@ returnToEntryButton.addEventListener("click", () => {
 });
 solveOneButton.addEventListener("click", solveTopLeftBlinkingCell);
 document.querySelector("#clear-attempt").addEventListener("click", async () => {
-  await request("clear_attempt");
-  selectedIndex = null;
-  closeDialog(clearDialog);
+  if (await request("clear_attempt")) {
+    selectedIndex = null;
+    closeDialog(clearDialog);
+  }
 });
 document.querySelector("#new-puzzle").addEventListener("click", async () => {
-  await request("new_puzzle");
-  selectedIndex = null;
-  closeDialog(clearDialog);
+  if (await request("new_puzzle")) {
+    selectedIndex = null;
+    closeDialog(clearDialog);
+  }
 });
 undoButton.addEventListener("click", () => request("undo"));
 redoButton.addEventListener("click", () => request("redo"));
@@ -1093,7 +1111,7 @@ updateNumberStyles();
 // Fetch the persisted board before drawing the initial application view.
 async function initialize() {
   try {
-    const response = await fetch("/api/state", { cache: "no-store" });
+    const response = await fetch(appUrl("/api/state"), { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not load puzzle.");
     state = result;
