@@ -2,6 +2,34 @@
 
 Use the deployed Sudoku Helper at [sudoku.depeuter.org](https://sudoku.depeuter.org).
 
+## What it does
+
+Sudoku Helper is intended to help you solve a Sudoku puzzle you already have,
+for example, one printed on paper. It can be useful when you are stuck, have
+made mistakes, or find your handwritten candidate notes hard to read.
+
+The helper does not check the puzzle as a whole for validity or solvability.
+It flags duplicate numbers in a row, column, or 3-by-3 box, but otherwise
+does not stop you from entering an incorrect number.
+
+The **Display** selector offers several levels of help:
+
+- **Hidden** hides helper candidates and free-number notes.
+- **Helpers** shows possible candidates in empty cells. When a naked or hidden
+  single is available, its digit blinks so you can spot the placement directly.
+- **Hints only** highlights cells where a naked or hidden single is available
+  without showing candidate digits, leaving you to work out the number.
+- **Hints & Free Numbers** keeps those single-cell highlights while showing
+  your own free-number notes.
+- **Free numbers** shows only notes you enter yourself, with no calculated
+  candidates or single hints, so you solve the puzzle without that assistance.
+
+- If you get stuck, open **Tactics** to explore common solving techniques.
+  Select a technique and a highlighted cell to see whether it applies and how
+  the move works; the explanation may help you recognize the pattern next time.
+- **Solve one** enters one available naked or hidden single. Depending on the
+  puzzle's difficulty, repeating this may solve the entire puzzle.
+
 A dependency-free Sudoku assistant with a Python standard-library HTTP server.
 It calculates candidates and flags conflicts, but never fills in a solution
 automatically.
