@@ -188,6 +188,9 @@ check.
 
 - Keep history and confirmation dialogs within the visible viewport, with
   internal scrolling when their content is taller than the screen.
+- Show the introductory Help dialog automatically on a visitor's first page
+  visit, then remember that it was shown in a first-party cookie for one year.
+  Explain in the dialog that the **?** button beside the gear reopens it.
 - Make the tactics selector usable in a single column on narrow screens; its
   text and controls must not depend on the current compact desktop grid.
 - Allow the account login-history and admin tables to scroll within their own
@@ -231,6 +234,8 @@ check.
   preference starts in Responsive.
 - Hardware keyboard shortcuts work as before and do not steal input from form
   fields or dialogs.
+- The introductory Help dialog appears only until its first-visit cookie is
+  set, and the **?** button beside the gear can reopen it on demand.
 - Dialogs, tactics, history, account pages, and admin tables remain usable at
   narrow widths and high zoom.
 - Reduced-motion preferences stop nonessential blinking while preserving

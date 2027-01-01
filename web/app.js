@@ -37,6 +37,9 @@ const showHelperButton = document.querySelector("#show-helper");
 const removeMainButton = document.querySelector("#remove-main");
 const clearDialog = document.querySelector("#clear-dialog");
 const historyDialog = document.querySelector("#history-dialog");
+const helpDialog = document.querySelector("#help-dialog");
+const helpToggle = document.querySelector("#help-button");
+const helpCloseButton = document.querySelector("#help-close");
 const historyList = document.querySelector("#history-list");
 const emptyHistory = document.querySelector("#empty-history");
 const workspace = document.querySelector(".workspace");
@@ -125,6 +128,8 @@ const FISH_TERMS =
 
 const NUMBER_APPEARANCE_COOKIE = "sudoku_number_appearance";
 const NUMBER_APPEARANCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+const HELP_SHOWN_COOKIE = "sudoku_help_shown";
+const HELP_SHOWN_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const ENABLED_TECHNIQUES_STORAGE_KEY = "sudoku_enabled_techniques";
 const LAYOUT_MODE_STORAGE_KEY = "sudoku_layout_mode";
 
@@ -926,7 +931,24 @@ function selectedNumber(number) {
 
 // Hide a modal dialog after a button or keyboard dismissal.
 function closeDialog(dialog) {
+  const wasOpen = !dialog.hidden;
   dialog.hidden = true;
+  if (dialog === helpDialog && wasOpen) helpToggle.focus();
+}
+
+function openHelpDialog() {
+  helpDialog.hidden = false;
+  helpCloseButton.focus();
+}
+
+function showHelpOnFirstVisit() {
+  const hasSeenHelp = document.cookie
+    .split(";")
+    .some((part) => part.trim() === `${HELP_SHOWN_COOKIE}=1`);
+  if (hasSeenHelp) return;
+
+  document.cookie = `${HELP_SHOWN_COOKIE}=1; Max-Age=${HELP_SHOWN_COOKIE_MAX_AGE}; Path=/; SameSite=Lax`;
+  openHelpDialog();
 }
 
 // Load saved puzzle summaries and populate the history-selection dialog.
@@ -1023,6 +1045,9 @@ responsiveLayoutToggle.addEventListener("change", () => {
 });
 workflowToggle.addEventListener("click", () => {
   setWorkflowPanelOpen(workflowControls.hidden);
+});
+helpToggle.addEventListener("click", () => {
+  openHelpDialog();
 });
 puzzleStringToggle.addEventListener("click", () => {
   puzzleStringVisible = !puzzleStringVisible;
@@ -1127,6 +1152,7 @@ document.querySelectorAll(".cancel-dialog").forEach((button) => {
   button.addEventListener("click", () => {
     closeDialog(clearDialog);
     closeDialog(historyDialog);
+    closeDialog(helpDialog);
   });
 });
 
@@ -1146,7 +1172,33 @@ document.addEventListener("focusout", () => {
 
 // Handle arrow-key navigation, digit entry, deletion, and modal dismissal.
 document.addEventListener("keydown", (event) => {
-  if (!state || clearDialog.hidden === false || historyDialog.hidden === false) return;
+  const dialogs = [clearDialog, historyDialog, helpDialog];
+  const dialogOpen = dialogs.some((dialog) => !dialog.hidden);
+  if (event.key === "Escape" && dialogOpen) {
+    dialogs.forEach(closeDialog);
+    return;
+  }
+  if (!helpDialog.hidden && event.key === "Tab") {
+    const focusable = [
+      ...helpDialog.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])',
+      ),
+    ];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (
+      !event.shiftKey &&
+      (document.activeElement === last || !helpDialog.contains(document.activeElement))
+    ) {
+      event.preventDefault();
+      first.focus();
+    }
+    return;
+  }
+  if (!state || dialogOpen) return;
   const entryActionFocused =
     event.target instanceof HTMLInputElement &&
     event.target.name === "entry-action";
@@ -1215,9 +1267,6 @@ document.addEventListener("keydown", (event) => {
   } else if ((event.key === "Backspace" || event.key === "Delete") && selectedIndex !== null) {
     event.preventDefault();
     request("set_main", { index: selectedIndex, number: null });
-  } else if (event.key === "Escape") {
-    closeDialog(clearDialog);
-    closeDialog(historyDialog);
   }
 });
 
@@ -1226,6 +1275,7 @@ updateNumberStyles();
 const isPc = isPcDevice();
 document.querySelector(".responsive-layout-toggle").hidden = !isPc;
 applyResponsiveLayout(isPc ? loadResponsiveLayoutPreference() : true);
+showHelpOnFirstVisit();
 
 // Fetch the persisted board before drawing the initial application view.
 async function initialize() {

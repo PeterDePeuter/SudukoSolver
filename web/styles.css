@@ -44,12 +44,21 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -0.02em; }
   justify-content: center;
   font-family: inherit;
 }
-.workflow-settings-button {
+.workflow-settings-button,
+.help-button {
   width: 44px;
   height: 38px;
   flex: 0 0 44px;
-  margin-left: auto;
   padding: 0;
+}
+.workflow-settings-button { margin-left: auto; }
+.help-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
 }
 .button.secondary.workflow-settings-button[aria-expanded="true"],
 .button.secondary.workflow-settings-button[aria-expanded="true"]:hover,
@@ -476,6 +485,20 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; }
 .icon-button { border: 0; background: none; color: #53606d; font-size: 25px; cursor: pointer; }
 .history-dialog { width: min(560px, 100%); }
+.help-dialog {
+  width: min(760px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+.help-dialog h3 { margin: 22px 0 8px; font-size: 17px; }
+.help-dialog h4 { margin: 16px 0 8px; font-size: 15px; }
+.help-dialog p,
+.help-dialog li { color: #465563; font-size: 14px; line-height: 1.5; }
+.help-dialog p { margin: 8px 0; }
+.help-dialog ul,
+.help-dialog ol { margin: 8px 0; padding-left: 22px; }
+.help-dialog li + li { margin-top: 6px; }
+.help-dialog .dialog-actions { margin-top: 16px; }
 .history-list { max-height: 420px; overflow: auto; margin: 14px 0; padding: 0; list-style: none; }
 .history-entry { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 10px; border: 0; border-bottom: 1px solid #e5eaee; background: #fff; text-align: left; cursor: pointer; }
 .history-entry:hover { background: #f1f7fb; }
@@ -572,15 +595,22 @@ body.responsive-layout .top-actions {
   flex-wrap: wrap;
   justify-content: flex-end;
   min-width: 0;
-  padding-right: 54px;
+  padding-right: 108px;
 }
 
 body.responsive-layout .workflow-settings-button {
   position: absolute;
   top: 0;
-  right: 0;
+  right: 54px;
   z-index: 1;
   margin: 0;
+}
+
+body.responsive-layout .help-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
 }
 
 .responsive-layout-toggle {

@@ -31,6 +31,7 @@
               <path d="M27.758 10.366l-1-1.732c-.552-.957-1.775-1.284-2.732-.732L23.5 8.206C21.5 9.36 19 7.917 19 5.608V5c0-1.105-.895-2-2-2h-2c-1.105 0-2 .895-2 2v.608c0 2.309-2.5 3.753-4.5 2.598l-.526-.304c-.957-.552-2.18-.225-2.732.732l-1 1.732c-.552.957-.225 2.18.732 2.732L5.5 13.402c2 1.155 2 4.041 0 5.196l-.526.304c-.957.552-1.284 1.775-.732 2.732l1 1.732c.552.957 1.775 1.284 2.732.732L8.5 23.794c2-1.155 4.5.289 4.5 2.598V27c0 1.105.895 2 2 2h2c1.105 0 2-.895 2-2v-.608c0-2.309 2.5-3.753 4.5-2.598l.526.304c.957.552 2.18.225 2.732-.732l1-1.732c.552-.957.225-2.18-.732-2.732l-.526-.304c-2-1.155-2-4.041 0-5.196l.526-.304c.957-.552 1.284-1.775.732-2.732z"></path>
             </svg>
           </button>
+          <button id="help-button" class="button secondary help-button" type="button" aria-label="Help" title="Help" aria-haspopup="dialog" aria-controls="help-dialog">?</button>
         </div>
       </header>
 
@@ -192,6 +193,44 @@
         <ol id="history-list" class="history-list"></ol>
         <p id="empty-history" class="hint" hidden>No saved puzzles yet. Start solving a puzzle to add it to history.</p>
         <button class="button secondary cancel-dialog" type="button">Close</button>
+      </section>
+    </div>
+
+    <div id="help-dialog" class="dialog-backdrop" hidden>
+      <section class="dialog help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="dialog-heading">
+          <h2 id="help-title">Sudoku Helper</h2>
+          <button id="help-close" class="icon-button cancel-dialog" type="button" aria-label="Close help">×</button>
+        </div>
+        <p>You can reread this help at any time by clicking the <strong>?</strong> button next to the gear.</p>
+        <p>Use the deployed Sudoku Helper at <a href="https://sudoku.depeuter.org">sudoku.depeuter.org</a>.</p>
+        <h3>What it does</h3>
+        <p>Sudoku Helper is intended to help you solve a Sudoku puzzle you already have, for example, one printed on paper. It can be useful when you are stuck, have made mistakes, or find your handwritten candidate notes hard to read.</p>
+        <p>The helper does not check the puzzle as a whole for validity or solvability. It flags duplicate numbers in a row, column, or 3-by-3 box, but otherwise does not stop you from entering an incorrect number.</p>
+        <p>It calculates candidates and flags conflicts, but never fills in a solution automatically.</p>
+        <h4>Display choices</h4>
+        <ul>
+          <li><strong>Hidden</strong> hides helper candidates and free-number notes.</li>
+          <li><strong>Helpers</strong> shows possible candidates in empty cells. When a naked or hidden single is available, its digit blinks so you can spot the placement directly.</li>
+          <li><strong>Hints only</strong> highlights cells where a naked or hidden single is available without showing candidate digits, leaving you to work out the number.</li>
+          <li><strong>Hints &amp; Free Numbers</strong> keeps those single-cell highlights while showing your own free-number notes.</li>
+          <li><strong>Free numbers</strong> shows only notes you enter yourself, with no calculated candidates or single hints, so you solve the puzzle without that assistance.</li>
+        </ul>
+        <p>If you get stuck, open <strong>Tactics</strong> to explore common solving techniques. Select a technique and a highlighted cell to see whether it applies and how the move works; the explanation may help you recognize the pattern next time.</p>
+        <p><strong>Solve one</strong> enters one available naked or hidden single. Depending on the puzzle's difficulty, repeating this may solve the entire puzzle.</p>
+        <h3>How to start</h3>
+        <ol>
+          <li>Open the Workflow panel with the gear in the top-right corner if it is closed. Use <strong>Puzzle history</strong> to load a puzzle you saved earlier.</li>
+          <li>To enter a new puzzle, start with an empty board. If you are already solving a puzzle, choose <strong>Return to data entry</strong>, then <strong>Enter new puzzle</strong>.</li>
+          <li>If you have an 81-character Sudoku string, use <strong>Show Sudoku string</strong> to enter it. Otherwise, select cells and type the given numbers in their corresponding positions. With a keyboard, use the arrow keys to move between cells and <kbd>1</kbd>-<kbd>9</kbd> to enter numbers. Or click cells and use the on-screen number pad; you can mix the two input methods.</li>
+          <li>When you have finished entering the puzzle, choose <strong>Start solving</strong> in the top ribbon. The gear collapses or opens the Workflow panel; <strong>Play</strong> returns from the Tactics view to the puzzle.</li>
+          <li>To abandon a solve, choose <strong>Return to data entry</strong>. Select <strong>Clear solve attempt</strong> to restart the same puzzle, or <strong>Enter new puzzle</strong> to clear it and enter another. Use <strong>Puzzle history</strong> whenever you want to load a saved puzzle.</li>
+        </ol>
+        <h3>Taking a guess with checkpoints</h3>
+        <p>If you want to try an uncertain number, select its cell and choose <strong>Mark checkpoint on selected cell</strong> before entering it. If the guess leads to a dead end, choose <strong>Restore latest checkpoint</strong> to undo main-number edits made since that checkpoint. You can mark another checkpoint before your next guess; restoring again takes you back to an earlier checkpoint. Checkpoints do not change the puzzle's givens or your free-number notes.</p>
+        <div class="dialog-actions">
+          <button class="button secondary cancel-dialog" type="button">Close</button>
+        </div>
       </section>
     </div>
   </body>
