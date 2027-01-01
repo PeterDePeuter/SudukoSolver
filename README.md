@@ -24,11 +24,42 @@ The **Display** selector offers several levels of help:
 - **Free numbers** shows only notes you enter yourself, with no calculated
   candidates or single hints, so you solve the puzzle without that assistance.
 
+For more help:
+
 - If you get stuck, open **Tactics** to explore common solving techniques.
   Select a technique and a highlighted cell to see whether it applies and how
   the move works; the explanation may help you recognize the pattern next time.
 - **Solve one** enters one available naked or hidden single. Depending on the
   puzzle's difficulty, repeating this may solve the entire puzzle.
+
+## How to start
+
+1. Open the Workflow panel with the gear in the top-right corner if it is
+   closed. Use **Puzzle history** to load a puzzle you saved earlier.
+2. To enter a new puzzle, start with an empty board. If you are already solving
+   a puzzle, choose **Return to data entry**, then **Enter new puzzle**.
+3. If you have an 81-character Sudoku string, use **Show Sudoku string** to
+   enter it. Otherwise, select cells and type the given numbers in their
+   corresponding positions.
+   With a keyboard, use the arrow keys to move between cells and `1`–`9` to
+   enter numbers. Or click cells and use the on-screen number pad; you can mix
+   the two input methods.
+4. When you have finished entering the puzzle, choose **Start solving** in the
+   top ribbon. The gear collapses or opens the Workflow panel; **Play** returns
+   from the Tactics view to the puzzle.
+5. To abandon a solve, choose **Return to data entry**. Select **Clear solve
+   attempt** to restart the same puzzle, or **Enter new puzzle** to clear it
+   and enter another. Use **Puzzle history** whenever you want to load a saved
+   puzzle.
+
+### Taking a guess with checkpoints
+
+If you want to try an uncertain number, select its cell and choose **Mark
+checkpoint on selected cell** before entering it. If the guess leads to a
+dead end, choose **Restore latest checkpoint** to undo main-number edits made
+since that checkpoint. You can mark another checkpoint before your next guess;
+restoring again takes you back to an earlier checkpoint. Checkpoints do not
+change the puzzle's givens or your free-number notes.
 
 A dependency-free Sudoku assistant with a Python standard-library HTTP server.
 It calculates candidates and flags conflicts, but never fills in a solution
