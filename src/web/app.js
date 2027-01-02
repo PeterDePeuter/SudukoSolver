@@ -11,6 +11,7 @@ const entryModeToggle = document.querySelector("#entry-mode-toggle");
 const entryMainLabel = document.querySelector("#entry-main-label");
 const entryFreeLabel = document.querySelector("#entry-free-label");
 const candidateDisplay = document.querySelector("#candidate-display");
+const hintButton = document.querySelector("#hint-button");
 const puzzleStringSection = document.querySelector("#puzzle-string-section");
 const puzzleStringToggle = document.querySelector("#puzzle-string-toggle");
 const puzzleStringDisplay = document.querySelector("#puzzle-string-display");
@@ -144,6 +145,8 @@ let selectedIndex = null;
 let mutationQueue = Promise.resolve();
 let hoveredHelperCauseIndices = null;
 let temporaryHelperReveal = null;
+let hintActive = false;
+let hintedCellIndex = null;
 let enabledTechniqueIds = null;
 let focusedTechniqueId = null;
 let activeTechnique = null;
@@ -347,6 +350,15 @@ function techniqueMovesForCell(finding, index) {
 function request(action, extra = {}) {
   const perform = async () => {
     setStatus("");
+    const enteredMainNumber =
+      action === "set_main" &&
+      extra.number !== null &&
+      extra.number !== undefined;
+    const enteredFreeNumber =
+      action === "toggle_free" &&
+      Number.isInteger(extra.index) &&
+      Number.isInteger(extra.number) &&
+      !state?.cells[extra.index]?.free.includes(extra.number);
     try {
       const response = await fetch(appUrl("/api/action"), {
         method: "POST",
@@ -363,6 +375,7 @@ function request(action, extra = {}) {
         throw new Error(result.error || "The action failed.");
       }
       state = result.state;
+      if (enteredMainNumber || enteredFreeNumber) hintActive = false;
       syncAccountStatus(result.account);
       if (Number.isInteger(result.restored_checkpoint_index)) {
         selectedIndex = result.restored_checkpoint_index;
@@ -605,6 +618,17 @@ function revealHelperCandidates(cellElement, cell) {
   );
 }
 
+function findHintTargetIndex() {
+  if (!state || state.mode !== "solving") return null;
+  const isGreenCell = (cell) =>
+    cell.main === null && cell.blinking_helpers.length > 0;
+  if (selectedIndex !== null && isGreenCell(state.cells[selectedIndex])) {
+    return selectedIndex;
+  }
+  const firstGreenCell = state.cells.findIndex(isGreenCell);
+  return firstGreenCell === -1 ? null : firstGreenCell;
+}
+
 // Recreate the board from backend state, including selection and annotations.
 function renderBoard() {
   restoreTemporaryHelperReveal();
@@ -675,7 +699,12 @@ function renderBoard() {
     });
 
     if (cell.main === null && state.mode === "solving") {
-      if (candidateDisplay.value === "helpers") {
+      if (
+        candidateDisplay.value === "helpers" ||
+        (hintActive &&
+          candidateDisplay.value === "hints_only" &&
+          index === hintedCellIndex)
+      ) {
         button.append(
           makeMiniGrid(
             cell.helpers,
@@ -851,6 +880,12 @@ function render() {
   solveOneButton.hidden =
     !solving ||
     !state.cells.some((cell) => cell.blinking_helpers.length > 0);
+  const hintsOnly = solving && candidateDisplay.value === "hints_only";
+  hintButton.hidden = !hintsOnly;
+  hintedCellIndex = hintsOnly ? findHintTargetIndex() : null;
+  if (!hintsOnly || hintedCellIndex === null) hintActive = false;
+  hintButton.disabled = hintedCellIndex === null;
+  hintButton.setAttribute("aria-pressed", String(hintActive));
   entryMode.hidden = !solving;
   undoButton.disabled = !state.can_undo;
   redoButton.disabled = !state.can_redo;
@@ -1030,6 +1065,7 @@ boardElement.addEventListener("pointerdown", (event) => {
     event.target instanceof Element ? event.target.closest(".cell") : null;
   if (!cellElement || !boardElement.contains(cellElement)) return;
   const index = Array.prototype.indexOf.call(boardElement.children, cellElement);
+  if (hintActive && index !== hintedCellIndex) return;
   const cell = state?.cells[index];
   if (cell) revealHelperCandidates(cellElement, cell);
 });
@@ -1093,6 +1129,11 @@ candidateDisplay.addEventListener("change", () => {
     showReasonToggle.checked = false;
     highlightReasonToggle.checked = false;
   }
+  render();
+});
+hintButton.addEventListener("click", () => {
+  if (hintButton.disabled) return;
+  hintActive = !hintActive;
   render();
 });
 givenNumberFill.addEventListener("change", handleNumberAppearanceChange);

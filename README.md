@@ -52,6 +52,26 @@ For more help:
    and enter another. Use **Puzzle history** whenever you want to load a saved
    puzzle.
 
+### Showing helpers in “Hints only”
+
+Choose **Hints only**; green cells are the ones with an easy-to-find solution.
+To see the candidates, tap **Hint** beside the Display selector to reveal
+them in one green cell. Hint stays active until tapped again or a main or free
+number is entered. While active, the reveal follows the selected green cell;
+if the selected cell is not green or no cell is selected, it shows the
+top-left green cell instead. Selecting another green cell moves the reveal
+there and hides it in the previous cell. The rest of the board stays in
+**Hints only**. The button is unavailable when there are no green cells.
+
+### Taking it easy with “Solve one”
+
+When you choose **Hints only** or **Helpers**, cells with an easy-to-find
+solution are highlighted. With **Helpers**, the solution number also blinks.
+Press **Solve one** to fill the selected cell if it can be solved; otherwise,
+it fills the top-left solvable cell. With **Hints only**, you can select a
+highlighted cell and solve it without revealing the solution numbers in other
+cells.
+
 ### Taking a guess with checkpoints
 
 If you want to try an uncertain number, select its cell and choose **Mark

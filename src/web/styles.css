@@ -381,6 +381,15 @@ body.responsive-layout.workflow-panel-closed .workspace:not(.tactics-layout) {
 .candidate-display-row { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
 .candidate-toggle { color: #354757; font-size: 13px; white-space: nowrap; }
 .candidate-display { width: auto; min-width: 0; height: 36px; flex: 1; margin: 0; padding: 0 9px; border: 1px solid #cbd5de; border-radius: 6px; background: #fff; color: #283b4b; font: inherit; font-size: 13px; }
+.hint-button { min-height: 36px; flex: 0 0 auto; padding: 6px 11px; }
+.button.secondary.hint-button[aria-pressed="true"],
+.button.secondary.hint-button[aria-pressed="true"]:hover,
+.button.secondary.hint-button[aria-pressed="true"]:focus-visible {
+  border-color: #a65300;
+  background: #f59e0b;
+  color: #1f2933;
+  box-shadow: 0 0 0 2px #fcd34d;
+}
 .puzzle-string-display,
 .puzzle-string-entry { display: grid; gap: 7px; margin-top: 10px; }
 .puzzle-string-display[hidden],
@@ -686,7 +695,7 @@ body.responsive-layout .candidate-display-row {
 }
 
 body.responsive-layout .candidate-display {
-  min-width: 130px;
+  min-width: 90px;
 }
 
 body.responsive-layout .number-style-options {
