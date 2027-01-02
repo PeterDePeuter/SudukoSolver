@@ -1,7 +1,6 @@
 .sudoku_data.json
 .sudoku_data.json.tmp
 deploy_ftp.py
-!deploy/deploy_ftp.py
 __pycache__/
 .ftp_password
 .htaccess
