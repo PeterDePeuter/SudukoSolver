@@ -376,7 +376,8 @@ body.responsive-layout.workflow-panel-closed .workspace:not(.tactics-layout) {
 .control-section h2 { margin: 0 0 12px; font-size: 16px; }
 .selection-label { min-height: 20px; margin: -4px 0 12px; color: #566473; font-size: 13px; }
 .checkpoint-controls { display: grid; gap: 8px; margin-top: 11px; }
-.solve-one { width: 100%; margin: 0 0 12px; }
+.entry-action-row { display: grid; gap: 8px; }
+.solve-one { width: 100%; margin: 0; }
 .candidate-display-row { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
 .candidate-toggle { color: #354757; font-size: 13px; white-space: nowrap; }
 .candidate-display { width: auto; min-width: 0; height: 36px; flex: 1; margin: 0; padding: 0 9px; border: 1px solid #cbd5de; border-radius: 6px; background: #fff; color: #283b4b; font: inherit; font-size: 13px; }
@@ -412,9 +413,13 @@ body.responsive-layout.workflow-panel-closed .workspace:not(.tactics-layout) {
 .toggle-switch:indeterminate::before { transform: translateX(7.5px); }
 .toggle-switch:disabled { cursor: not-allowed; opacity: 0.65; }
 .toggle-switch:focus-visible { outline: 2px solid #176ea8; outline-offset: 2px; }
-.entry-mode { display: flex; gap: 14px; margin: 0 0 12px; padding: 0; border: 0; font-size: 13px; }
-.entry-mode label { display: flex; align-items: center; gap: 5px; }
-.entry-mode input { accent-color: #176ea8; }
+.entry-mode { margin: 0; padding: 5px 7px; border: 1px solid #e1e6ea; border-radius: 6px; }
+.entry-mode-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.entry-mode .toggle-switch { width: 30px; height: 18px; flex-basis: 30px; }
+.entry-mode .toggle-switch::before { width: 12px; height: 12px; }
+.entry-mode .toggle-switch:checked::before { transform: translateX(12px); }
+.entry-mode-label { color: #667481; font-size: 13px; font-weight: 600; transition: color 140ms ease; }
+.entry-mode-label.active { color: #176ea8; font-weight: 800; }
 
 .number-pad {
   display: grid;
@@ -437,6 +442,8 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 .button-row { display: flex; gap: 8px; margin-top: 12px; }
 .number-edit-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .number-edit-row .button { min-width: 0; padding: 8px 5px; line-height: 1.15; }
+.entry-duplicate-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.entry-duplicate-row .button { min-width: 0; padding: 8px 4px; line-height: 1.15; }
 .button {
   min-height: 38px;
   padding: 8px 12px;
@@ -694,6 +701,15 @@ body.responsive-layout .checkpoint-controls {
 body.responsive-layout .checkpoint-controls .button {
   min-height: 44px;
   padding: 7px;
+}
+
+body.responsive-layout .entry-action-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+}
+
+body.responsive-layout .entry-action-row .solve-one {
+  height: 100%;
 }
 
 body.responsive-layout .workspace.tactics-layout {

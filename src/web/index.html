@@ -13,7 +13,6 @@
       <header class="topbar">
         <div>
           <h1>Sudoku Helper</h1>
-          <p id="mode-label" class="mode-label">Loading puzzle…</p>
         </div>
         <div class="top-actions">
           <a class="button secondary github-link" href="https://github.com/PeterDePeuter/SudokuSolver" target="_blank" rel="noopener noreferrer">Github</a>
@@ -131,18 +130,28 @@
               </div>
             </fieldset>
             <span id="number-appearance-home-anchor" hidden></span>
-            <button id="solve-one" class="button primary solve-one" type="button" hidden>Solve one</button>
-            <fieldset id="entry-mode" class="entry-mode" aria-label="Number entry mode">
-              <label><input type="radio" name="entry-action" value="main" checked> Main number</label>
-              <label><input type="radio" name="entry-action" value="free"> Free number</label>
-            </fieldset>
+            <div class="entry-action-row">
+              <button id="solve-one" class="button primary solve-one" type="button" hidden>Solve one</button>
+              <fieldset id="entry-mode" class="entry-mode" aria-label="Number entry mode">
+                <div class="entry-mode-toggle">
+                  <span id="entry-main-label" class="entry-mode-label active">Value</span>
+                  <input id="entry-mode-toggle" class="toggle-switch" type="checkbox" role="switch" aria-label="Toggle free-number entry">
+                  <span id="entry-free-label" class="entry-mode-label">Free</span>
+                </div>
+              </fieldset>
+            </div>
             <div id="number-pad" class="number-pad" aria-label="Number pad"></div>
             <div class="button-row number-edit-row">
               <button id="remove-main" class="button secondary" type="button">Remove main number</button>
               <button id="clear-cell-free" class="button secondary" type="button">Clear cell free numbers</button>
-              <button id="show-helper" class="button secondary" type="button" disabled>Show helper for cell</button>
+              <button id="clear-all-free" class="button secondary" type="button">Clear all free</button>
             </div>
-            <button id="clear-all-free" class="button text-button" type="button">Clear all free numbers</button>
+            <div class="button-row entry-duplicate-row">
+              <button id="undo-entry" class="button secondary" type="button" disabled>Undo</button>
+              <button id="redo-entry" class="button secondary" type="button" disabled>Redo</button>
+              <button id="mark-checkpoint-entry" class="button secondary" type="button" disabled>Checkp.</button>
+              <button id="restore-checkpoint-entry" class="button secondary" type="button" disabled>Del checkp.</button>
+            </div>
           </section>
           <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
         </aside>

@@ -2,12 +2,14 @@
 
 // Cache the page elements that rendering and event handlers update.
 const boardElement = document.querySelector("#board");
-const modeLabel = document.querySelector("#mode-label");
 const accountLink = document.querySelector("#account-link");
 const selectionLabel = document.querySelector("#selection-label");
 const statusMessage = document.querySelector("#status-message");
 const numberPad = document.querySelector("#number-pad");
 const entryMode = document.querySelector("#entry-mode");
+const entryModeToggle = document.querySelector("#entry-mode-toggle");
+const entryMainLabel = document.querySelector("#entry-main-label");
+const entryFreeLabel = document.querySelector("#entry-free-label");
 const candidateDisplay = document.querySelector("#candidate-display");
 const puzzleStringSection = document.querySelector("#puzzle-string-section");
 const puzzleStringToggle = document.querySelector("#puzzle-string-toggle");
@@ -27,13 +29,16 @@ const returnToEntryButton = document.querySelector("#return-to-entry");
 const solveOneButton = document.querySelector("#solve-one");
 const undoButton = document.querySelector("#undo");
 const redoButton = document.querySelector("#redo");
+const undoEntryButton = document.querySelector("#undo-entry");
+const redoEntryButton = document.querySelector("#redo-entry");
 const workflowHistoryButton = document.querySelector("#workflow-history-button");
 const markCheckpointButton = document.querySelector("#mark-checkpoint");
 const restoreCheckpointButton = document.querySelector("#restore-checkpoint");
+const markCheckpointEntryButton = document.querySelector("#mark-checkpoint-entry");
+const restoreCheckpointEntryButton = document.querySelector("#restore-checkpoint-entry");
 const checkpointStatus = document.querySelector("#checkpoint-status");
 const clearCellFreeButton = document.querySelector("#clear-cell-free");
 const clearAllFreeButton = document.querySelector("#clear-all-free");
-const showHelperButton = document.querySelector("#show-helper");
 const removeMainButton = document.querySelector("#remove-main");
 const clearDialog = document.querySelector("#clear-dialog");
 const historyDialog = document.querySelector("#history-dialog");
@@ -269,7 +274,7 @@ function handleNumberAppearanceChange() {
 
 // Read the selected mouse number-pad action, defaulting to main-number entry.
 function selectedEntryAction() {
-  return document.querySelector('input[name="entry-action"]:checked')?.value ?? "main";
+  return entryModeToggle.checked ? "free" : "main";
 }
 
 // Keep helper-sized cells aligned across the helper and hint-only displays.
@@ -600,14 +605,6 @@ function revealHelperCandidates(cellElement, cell) {
   );
 }
 
-// Reveal the selected cell's helpers for the duration of a button press.
-function revealSelectedCellHelpers() {
-  if (!state || selectedIndex === null) return;
-  const cell = state.cells[selectedIndex];
-  const cellElement = boardElement.children[selectedIndex];
-  if (cellElement) revealHelperCandidates(cellElement, cell);
-}
-
 // Recreate the board from backend state, including selection and annotations.
 function renderBoard() {
   restoreTemporaryHelperReveal();
@@ -848,7 +845,6 @@ function render() {
   }
   showReasonToggle.disabled = hintsAndFreeNumbers;
   highlightReasonToggle.disabled = hintsAndFreeNumbers;
-  modeLabel.textContent = solving ? "Solving puzzle" : "Data entry";
   helperOptions.hidden = !solving;
   startSolvingButton.hidden = solving;
   returnToEntryButton.hidden = !solving;
@@ -858,9 +854,16 @@ function render() {
   entryMode.hidden = !solving;
   undoButton.disabled = !state.can_undo;
   redoButton.disabled = !state.can_redo;
+  undoEntryButton.disabled = !state.can_undo;
+  redoEntryButton.disabled = !state.can_redo;
+  const freeEntrySelected = selectedEntryAction() === "free";
+  entryMainLabel.classList.toggle("active", !freeEntrySelected);
+  entryFreeLabel.classList.toggle("active", freeEntrySelected);
   const latestCheckpoint = state.checkpoints[state.checkpoints.length - 1];
   markCheckpointButton.disabled = selectedIndex === null;
   restoreCheckpointButton.disabled = !latestCheckpoint;
+  markCheckpointEntryButton.disabled = selectedIndex === null;
+  restoreCheckpointEntryButton.disabled = !latestCheckpoint;
   restoreCheckpointButton.textContent = latestCheckpoint
     ? `Restore checkpoint ${latestCheckpoint.number}`
     : "Restore latest checkpoint";
@@ -885,10 +888,6 @@ function render() {
     (!solving || !selectedCell.given);
   removeMainButton.disabled = !canRemoveMain;
   clearCellFreeButton.disabled = !solving || selectedIndex === null;
-  showHelperButton.disabled =
-    !solving ||
-    !selectedCell ||
-    selectedCell.helpers.length === 0;
   syncNumberPadAvailability();
   renderBoard();
 }
@@ -907,8 +906,15 @@ function enterBlinkingHelper(index) {
   request("set_main", { index, number: blinkingNumbers[0] });
 }
 
-// Solve the first blinking cell in row-major order, when unambiguous.
+// Prefer a uniquely solvable selected cell, then keep the existing row-major fallback.
 function solveTopLeftBlinkingCell() {
+  if (
+    selectedIndex !== null &&
+    state.cells[selectedIndex].blinking_helpers.length === 1
+  ) {
+    enterBlinkingHelper(selectedIndex);
+    return;
+  }
   const index = state.cells.findIndex(
     (cell) => cell.blinking_helpers.length > 0,
   );
@@ -1029,11 +1035,11 @@ boardElement.addEventListener("pointerdown", (event) => {
 });
 
 // Keep free-number entry and its visible candidate display in sync.
-document.querySelectorAll('input[name="entry-action"]').forEach((input) => {
-  input.addEventListener("change", () => {
-    if (input.checked && input.value === "free") showFreeCandidates();
-    syncNumberPadAvailability();
-  });
+entryModeToggle.addEventListener("change", () => {
+  if (entryModeToggle.checked) showFreeCandidates();
+  entryMainLabel.classList.toggle("active", !entryModeToggle.checked);
+  entryFreeLabel.classList.toggle("active", entryModeToggle.checked);
+  syncNumberPadAvailability();
 });
 
 // Connect the main controls to their corresponding API actions.
@@ -1118,6 +1124,8 @@ document.querySelector("#new-puzzle").addEventListener("click", async () => {
 });
 undoButton.addEventListener("click", () => request("undo"));
 redoButton.addEventListener("click", () => request("redo"));
+undoEntryButton.addEventListener("click", () => request("undo"));
+redoEntryButton.addEventListener("click", () => request("redo"));
 markCheckpointButton.addEventListener("click", () => {
   if (selectedIndex !== null) {
     request("mark_checkpoint", { index: selectedIndex });
@@ -1126,26 +1134,18 @@ markCheckpointButton.addEventListener("click", () => {
 restoreCheckpointButton.addEventListener("click", () => {
   request("restore_checkpoint");
 });
+markCheckpointEntryButton.addEventListener("click", () => {
+  if (selectedIndex !== null) request("mark_checkpoint", { index: selectedIndex });
+});
+restoreCheckpointEntryButton.addEventListener("click", () => {
+  request("restore_checkpoint");
+});
 removeMainButton.addEventListener("click", () => {
   if (selectedIndex !== null) request("set_main", { index: selectedIndex, number: null });
 });
 clearCellFreeButton.addEventListener("click", () => {
   if (selectedIndex !== null) request("clear_free", { index: selectedIndex });
 });
-showHelperButton.addEventListener("pointerdown", (event) => {
-  if (event.button === 0) revealSelectedCellHelpers();
-});
-showHelperButton.addEventListener("keydown", (event) => {
-  if (event.repeat || (event.code !== "Space" && event.key !== "Enter")) return;
-  event.preventDefault();
-  revealSelectedCellHelpers();
-});
-showHelperButton.addEventListener("keyup", (event) => {
-  if (event.code === "Space" || event.key === "Enter") {
-    restoreTemporaryHelperReveal();
-  }
-});
-showHelperButton.addEventListener("blur", restoreTemporaryHelperReveal);
 clearAllFreeButton.addEventListener("click", () => request("clear_all_free"));
 document.querySelector("#history-button").addEventListener("click", showHistory);
 workflowHistoryButton.addEventListener("click", showHistory);
@@ -1202,9 +1202,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (!state || dialogOpen) return;
-  const entryActionFocused =
-    event.target instanceof HTMLInputElement &&
-    event.target.name === "entry-action";
+  const entryActionFocused = event.target === entryModeToggle;
   if (
     (event.target instanceof HTMLInputElement && !entryActionFocused) ||
     event.target instanceof HTMLTextAreaElement ||
@@ -1289,7 +1287,6 @@ async function initialize() {
     state = result;
     render();
   } catch (error) {
-    modeLabel.textContent = "Could not load puzzle";
     setStatus(error.message);
   }
 }
