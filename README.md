@@ -65,12 +65,21 @@ A dependency-free Sudoku assistant with a Python standard-library HTTP server.
 It calculates candidates and flags conflicts, but never fills in a solution
 automatically.
 
+## Project layout
+
+- `requirements/` contains product, frontend, CGI, and implementation documents.
+- `src/python/` contains the standalone server and CGI Python modules.
+- `src/web/` contains the HTML, JavaScript, CSS, and SVG assets.
+- `tests/` contains unit tests.
+- `deploy/` contains FTP automation and server configuration examples.
+- `runtime/` contains local runtime data and credential files; it is excluded from Git.
+
 ## Run
 
 Requires Python 3.10 or later; there are no packages to install.
 
 ```powershell
-python app.py
+python src/python/app.py
 ```
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in a browser. Responsive
@@ -80,28 +89,28 @@ browser. Other devices always use Responsive. To use a different port or
 persistence file:
 
 ```powershell
-python app.py --port 8080 --data C:\Users\you\sudoku-data.json
+python src/python/app.py --port 8080 --data C:\Users\you\sudoku-data.json
 ```
 
 The application header includes a **Github** link to the
-[project repository](https://github.com/PeterDePeuter/SudukoSolver).
+[project repository](https://github.com/PeterDePeuter/SudokuSolver).
 The rightmost gear opens and closes the Workflow and appearance panel; its
 colors invert while open. The header's **Tactics** button opens the technique
 view; **Play** returns to the puzzle.
 
-The active puzzle and puzzle history are saved to `.sudoku_data.json` beside
-`app.py` by default. Undo and redo stacks intentionally exist only in the
-running application session.
+The active puzzle and puzzle history are saved to `runtime/.sudoku_data.json`
+by default. Undo and redo stacks intentionally exist only in the running
+application session.
 
 ## CGI deployment
 
-`index.py` is a CGI entry point that imports `app.py` and handles each request
+`src/python/index.py` is a CGI entry point that imports `app.py` and handles each request
 without a persistent Python backend process. Its private per-browser puzzle
 stores use SQLite from Python's standard library. See
-[cgi_requierements.md](./cgi_requierements.md) for the CGI routing, cookie,
+[requirements/cgi_requirements.md](./requirements/cgi_requirements.md) for the CGI routing, cookie,
 storage, and web-server integration design. Apache can run the script as CGI;
 Nginx needs a CGI adapter such as `fcgiwrap`. The account and admin pages are
-available in CGI mode; `python app.py` keeps its existing standalone gameplay
+available in CGI mode; `python src/python/app.py` keeps its existing standalone gameplay
 and JSON persistence behavior.
 
 CGI account features need a configured SMTP relay and the canonical HTTPS CGI
@@ -118,16 +127,16 @@ password setup. Successful sign-in returns to gameplay. The account page shows
 login history and offers to attach the anonymous puzzle only when one can be
 attached. Successful sign-out and password-reset flows return to `/`.
 
-For Apache, `.htaccess` sets the current `SSL_SUDOKU_*` values. ICDSoft runs
+For Apache, `deploy/.htaccess` sets the current `SSL_SUDOKU_*` values. ICDSoft runs
 CGI through suEXEC, which filters environment variables; the `SSL_` prefix is
 preserved by suEXEC, and the application maps these names back to its
 `SUDOKU_*` settings. Keep any real SMTP password in the server copy of
 `.htaccess` only. For other Apache hosts, the application also accepts plain
 `SUDOKU_*` names. For IIS, the
-placeholders in `web.config` are comments because the current `CgiModule`
+placeholders in `deploy/web.config` are comments because the current `CgiModule`
 handler does not accept a per-script environment block there. Set the values
 on the IIS application pool in the server's `applicationHost.config` and
-recycle that pool. `web.config` sets `index.py` as the default document and
+recycle that pool. `deploy/web.config` sets `index.py` as the default document and
 preserves CGI response bodies. The account feature reads these settings under
 both servers.
 
@@ -136,17 +145,18 @@ including checkbox selection and bulk account deletion. It does not expose SMTP
 diagnostics or CGI environment details.
 
 Create or reset the one private administrator credential file by running
-`python admin_credentials.py` on a machine with filesystem access to the
+`python src/python/admin_credentials.py` on a machine with filesystem access to the
 deployment data directory. It prompts for the admin email and password and
-stores only a salted scrypt hash in `localstorage/admin_credentials.json`.
+stores only a salted scrypt hash in `runtime/admin_credentials.json`.
 To check a password against the file without echoing it, run
-`python admin_credentials.py --check` on the same machine and with the same
+`python src/python/admin_credentials.py --check` on the same machine and with the same
 `SUDOKU_ADMIN_CREDENTIALS` setting as the CGI process.
 The FTP deploy script transfers that credential file to the server's
 `localstorage/` directory. User, session, and puzzle data stay in
-`localstorage/sudoku_cgi.sqlite3` and are not part of deployments.
+`runtime/sudoku_cgi.sqlite3` locally and `localstorage/sudoku_cgi.sqlite3` on the
+server, and are not part of deployments.
 
-If IIS returns HTTP 500, `web.config` asks IIS to preserve the CGI response so
+If IIS returns HTTP 500, `deploy/web.config` asks IIS to preserve the CGI response so
 the app's JSON error can be seen. Detailed Python tracebacks are appended to
 `localstorage/cgi_errors.log`; the log contains exception details, so read it
 on the server and keep the directory inaccessible over HTTP. The IIS
@@ -230,5 +240,5 @@ not written to this log.
 Run the focused tests with:
 
 ```powershell
-python -m unittest -v
+python -m unittest discover -s tests -v
 ```

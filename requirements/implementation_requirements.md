@@ -26,7 +26,7 @@ behavior.
   user actions into backend requests.
 - Implement the header's **Github** link in the frontend HTML and style it with
   the other header actions. It must open
-  `https://github.com/PeterDePeuter/SudukoSolver`.
+  `https://github.com/PeterDePeuter/SudokuSolver`.
 - Render the header account link as an inline-flex button so its font and
   alignment match the other ribbon actions. Use 14px text for action buttons
   and consistent button typography; preserve the larger number-pad digits.

@@ -1,6 +1,7 @@
 .sudoku_data.json
 .sudoku_data.json.tmp
 deploy_ftp.py
+!deploy/deploy_ftp.py
 __pycache__/
 .ftp_password
 .htaccess
@@ -10,3 +11,4 @@ localstorage/*.sqlite3-*
 localstorage/*.log
 localstorage/admin_credentials.json*
 localstorage/.admin_credentials_*.tmp
+runtime/

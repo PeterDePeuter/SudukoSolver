@@ -15,7 +15,13 @@ from accounts import hash_password, load_admin_credentials, verify_password
 
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_FILE = ROOT / "localstorage" / "admin_credentials.json"
+PROJECT_ROOT = (
+    ROOT.parent.parent
+    if ROOT.name == "python" and ROOT.parent.name == "src"
+    else ROOT
+)
+RUNTIME_ROOT = PROJECT_ROOT / "runtime" if PROJECT_ROOT != ROOT else ROOT / "localstorage"
+DEFAULT_FILE = RUNTIME_ROOT / "admin_credentials.json"
 
 
 def main() -> int:

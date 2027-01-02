@@ -22,7 +22,13 @@ from urllib.parse import parse_qs, urlparse
 
 
 ROOT = Path(__file__).resolve().parent
-WEB_ROOT = ROOT / "web"
+PROJECT_ROOT = (
+    ROOT.parent.parent
+    if ROOT.name == "python" and ROOT.parent.name == "src"
+    else ROOT
+)
+WEB_ROOT = PROJECT_ROOT / "src" / "web" if PROJECT_ROOT != ROOT else ROOT
+RUNTIME_ROOT = PROJECT_ROOT / "runtime" if PROJECT_ROOT != ROOT else ROOT / "localstorage"
 DIGITS = set(range(1, 10))
 CELL_COUNT = 81
 TECHNIQUE_GROUPS = {
@@ -2031,7 +2037,7 @@ class SudokuRequestHandler(BaseHTTPRequestHandler):
         elif path == "/styles.css":
             self._send_file("styles.css", "text/css; charset=utf-8")
         elif path == "/gear.svg":
-            self._send_file("../gear.svg", "image/svg+xml")
+            self._send_file("gear.svg", "image/svg+xml")
         else:
             self._send_json(404, {"error": "Not found."})
 
@@ -2147,7 +2153,7 @@ def main() -> None:
     parser.add_argument(
         "--data",
         type=Path,
-        default=ROOT / ".sudoku_data.json",
+        default=RUNTIME_ROOT / ".sudoku_data.json",
         help="Path for persisted puzzle and history data.",
     )
     args = parser.parse_args()

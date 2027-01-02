@@ -98,7 +98,7 @@ def json_response(status: int, value: object, set_cookies: list[str]) -> None:
 
 def log_exception() -> None:
     """Keep CGI tracebacks in protected storage when IIS hides stderr."""
-    log_path = ROOT / "localstorage" / "cgi_errors.log"
+    log_path = app.RUNTIME_ROOT / "cgi_errors.log"
     try:
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with log_path.open("a", encoding="utf-8") as output:
@@ -186,7 +186,7 @@ def request_is_https_or_local() -> bool:
 def database_path() -> Path:
     path = Path(
         accounts.environment_setting(
-            "SUDOKU_CGI_DATABASE", str(ROOT / "localstorage" / "sudoku_cgi.sqlite3")
+            "SUDOKU_CGI_DATABASE", str(app.RUNTIME_ROOT / "sudoku_cgi.sqlite3")
         )
     ).expanduser().resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -196,7 +196,7 @@ def database_path() -> Path:
 def account_service(database: Path) -> accounts.AccountService:
     admin_file = Path(
         accounts.environment_setting(
-            "SUDOKU_ADMIN_CREDENTIALS", str(ROOT / "localstorage" / "admin_credentials.json")
+            "SUDOKU_ADMIN_CREDENTIALS", str(app.RUNTIME_ROOT / "admin_credentials.json")
         )
     ).expanduser().resolve()
     return accounts.AccountService(
@@ -329,7 +329,7 @@ def handle_request() -> None:
             return
         if method == "GET" and route in CONTENT_TYPES:
             asset_path = (
-                app.ROOT / "gear.svg"
+                app.WEB_ROOT / "gear.svg"
                 if route == "/gear.svg"
                 else app.WEB_ROOT / route.lstrip("/")
             )
